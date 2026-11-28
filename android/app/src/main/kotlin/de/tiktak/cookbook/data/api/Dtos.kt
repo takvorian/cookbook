@@ -99,7 +99,8 @@ data class StepDto(
     val shownText: String get() = displayText ?: stripQuantityMarkers(text)
 
     companion object {
-        private val QUANTITY_MARKER = Regex("""\{\{(.*?)}}""")
+        /** Closing braces are escaped too: Android's ICU regex engine rejects a bare `}` that the JVM accepts. */
+        private val QUANTITY_MARKER = Regex("""\{\{(.*?)\}\}""")
 
         fun stripQuantityMarkers(text: String): String = text.replace(QUANTITY_MARKER, "$1")
     }
