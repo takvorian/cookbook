@@ -14,12 +14,12 @@ jobs:
   android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
       # The repository is public: the signing key only exists as a secret. Builds without it
       # (e.g. pull requests from forks) produce an unsigned APK.
       - name: Restore signing key
@@ -35,7 +35,7 @@ jobs:
         env:
           COOKBOOK_KEYSTORE_PASSWORD: ${{ secrets.COOKBOOK_KEYSTORE_PASSWORD }}
           COOKBOOK_KEY_ALIAS: cookbook
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: apk
           path: android/app/build/outputs/apk/release/*.apk
@@ -44,13 +44,13 @@ jobs:
     needs: android
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 25
-      - uses: gradle/actions/setup-gradle@v4
-      - uses: actions/download-artifact@v4
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: actions/download-artifact@v8
         with:
           name: apk
           path: android/app/build/outputs/apk/release
