@@ -23,6 +23,11 @@ Der Nutzer gibt eine Datei (z. B. aus `D:\kdrive\Rezepte`) und bittet um Import:
      in ein Schälchen, Dosen öffnen, Dips anrühren), danach die Koch-Schritte. Kein Schritt verlangt Schneiden, während
      schon Öl oder Zwiebeln auf dem Herd sind. Ausnahme: was von allein läuft (Reiskocher, Schnellkochtopf, Eier kochen),
      darf früh starten. Eine Zutat darf in Vorbereitungs- und Koch-Schritt referenziert werden.
+   - **Mengen im Schritttext markieren** (Portionenumrechnung): jede Menge, die mit den Portionen wächst, in doppelte
+     geschweifte Klammern: „{{200 g}} Mung Dal waschen“, „{{3}} Zwiebeln würfeln“, „{{½ TL}} Salz dazugeben“,
+     „{{1–2}} Chilis“. Teilmengen einer Zutat genauso („{{½ TL}} vom Salz jetzt, den Rest später“). **Nicht** markieren:
+     Zeiten, Temperaturen, Stufen, Größen („1,5-cm-Würfel“, „28er Form“), Anzahl Portionen/Schälchen und persönliche
+     Teller-Portionen („Dein Teller: 100 g Penne“). Format im Marker: Zahl (½, 1,5, 1 ½) + optional Einheit.
    - Passende Kategorien vergeben (vorhandene zuerst: `GET /api/v1/categories`).
 3. Senden: `powershell -File D:\claude\kochbuch\scripts\cookbook.ps1 -Recipe <datei.json>`.
 4. Ergebnis (Titel, id) melden; Webinterface zeigt es unter `/recipes/<id>`.

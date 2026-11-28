@@ -10,6 +10,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import de.tiktak.cookbook.recipe.IngredientData;
+import de.tiktak.cookbook.recipe.QuantityParser;
 
 /**
  * Splits free-text ingredient lines such as "½ TL Kurkuma" or

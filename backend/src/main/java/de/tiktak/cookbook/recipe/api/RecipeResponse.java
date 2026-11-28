@@ -15,6 +15,7 @@ public record RecipeResponse(
         String title,
         String description,
         Integer servings,
+        Integer displayServings,
         NutritionDto nutrition,
         RecipeKind kind,
         SourceType sourceType,
@@ -32,11 +33,11 @@ public record RecipeResponse(
     public record RecipeReference(long id, String title) {
     }
 
-    public record IngredientResponse(long id, int position, BigDecimal quantity, String unit, String name,
-                                     String note) {
+    public record IngredientResponse(long id, int position, BigDecimal quantity, BigDecimal displayQuantity,
+                                     String unit, String name, String note) {
     }
 
-    public record StepResponse(long id, int position, String text, Integer durationMinutes,
+    public record StepResponse(long id, int position, String text, String displayText, Integer durationMinutes,
                                Set<Integer> ingredientPositions, List<NoteResponse> notes) {
     }
 }

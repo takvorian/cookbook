@@ -21,6 +21,7 @@ import de.tiktak.cookbook.note.NoteService;
 import de.tiktak.cookbook.recipe.Recipe;
 import de.tiktak.cookbook.recipe.RecipeCommand;
 import de.tiktak.cookbook.recipe.RecipeKind;
+import de.tiktak.cookbook.recipe.RecipeScale;
 import de.tiktak.cookbook.recipe.RecipeService;
 import de.tiktak.cookbook.recipe.SourceType;
 
@@ -66,9 +67,10 @@ public class RecipeWebController {
 
     @GetMapping("/{id}")
     @Transactional(readOnly = true)
-    public String detail(@PathVariable long id, Model model) {
+    public String detail(@PathVariable long id, @RequestParam(required = false) Integer servings, Model model) {
         Recipe recipe = recipes.get(id);
         model.addAttribute("recipe", recipe);
+        model.addAttribute("scale", RecipeScale.of(recipe.getServings(), clampServings(servings)));
         model.addAttribute("notes", notes.forRecipe(id));
         model.addAttribute("variants", recipes.variantsOf(recipe));
         model.addAttribute("differences", recipes.compareWithBase(recipe));
@@ -151,5 +153,9 @@ public class RecipeWebController {
                 .filter(candidate -> existing == null || !candidate.getId().equals(existing.getId()))
                 .toList());
         return EDITOR_VIEW;
+    }
+
+    private static Integer clampServings(Integer servings) {
+        return servings == null ? null : Math.clamp(servings, 1, RecipeScale.MAX_SERVINGS);
     }
 }

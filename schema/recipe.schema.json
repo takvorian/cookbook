@@ -41,7 +41,7 @@
     },
     "steps": {
       "type": "array",
-      "description": "One action per step, e.g. '3 Zwiebeln hacken'",
+      "description": "One action per step, e.g. '{{3}} Zwiebeln hacken'. Amounts that scale with the servings are marked as {{200 g}}, {{½ TL}} or {{1–2}}",
       "items": {
         "type": "object",
         "required": ["text"],

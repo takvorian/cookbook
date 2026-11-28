@@ -75,6 +75,26 @@ class RecipeApiIntegrationTest extends ApiTestSupport {
     }
 
     @Test
+    void convertsAmountsToRequestedServings() throws Exception {
+        long id = create(DAL.replace("\"3 Zwiebeln hacken\"", "\"{{3}} Zwiebeln und {{½ TL}} Kurkuma, 9 Minuten\""));
+
+        getJson("/api/v1/recipes/" + id)
+                .andExpect(jsonPath("$.servings").value(2))
+                .andExpect(jsonPath("$.displayServings").value(2))
+                .andExpect(jsonPath("$.ingredients[0].displayQuantity").value(200))
+                .andExpect(jsonPath("$.steps[0].text").value("{{3}} Zwiebeln und {{½ TL}} Kurkuma, 9 Minuten"))
+                .andExpect(jsonPath("$.steps[0].displayText").value("3 Zwiebeln und ½ TL Kurkuma, 9 Minuten"));
+        getJson("/api/v1/recipes/" + id + "?servings=4")
+                .andExpect(jsonPath("$.servings").value(2))
+                .andExpect(jsonPath("$.displayServings").value(4))
+                .andExpect(jsonPath("$.ingredients[0].quantity").value(200))
+                .andExpect(jsonPath("$.ingredients[0].displayQuantity").value(400))
+                .andExpect(jsonPath("$.ingredients[1].displayQuantity").value(1))
+                .andExpect(jsonPath("$.steps[0].displayText").value("6 Zwiebeln und 1 TL Kurkuma, 9 Minuten"));
+        getJson("/api/v1/recipes/" + id + "?servings=0").andExpect(status().isBadRequest());
+    }
+
+    @Test
     void reportsValidationErrorsAsProblemDetails() throws Exception {
         postJson("/api/v1/recipes", "{\"title\": \"\", \"ingredients\": [{\"name\": \"\"}]}")
                 .andExpect(status().isBadRequest())

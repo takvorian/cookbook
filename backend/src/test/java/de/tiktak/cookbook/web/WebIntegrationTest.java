@@ -2,6 +2,7 @@ package de.tiktak.cookbook.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -147,11 +148,29 @@ class WebIntegrationTest {
                 .andExpect(content().string(containsString("Rezept 999999 gibt es nicht")));
     }
 
+    @Test
+    void convertsTheAmountsToOtherServings() throws Exception {
+        Recipe recipe = sampleRecipe();
+
+        mvc.perform(asUser(get("/recipes/" + recipe.getId())))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("3 Zwiebeln hacken")))
+                .andExpect(content().string(not(containsString("{{"))));
+        mvc.perform(asUser(get("/recipes/" + recipe.getId()).param("servings", "3")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("3 Portionen")))
+                .andExpect(content().string(containsString("umgerechnet von 2 Portionen")))
+                .andExpect(content().string(containsString("¾ TL")))
+                .andExpect(content().string(containsString("4½ Zwiebeln hacken")));
+        mvc.perform(asUser(get("/recipes/" + recipe.getId()).param("servings", "500")))
+                .andExpect(content().string(containsString("100 Portionen")));
+    }
+
     private Recipe sampleRecipe() {
         RecipeContent content = new RecipeContent(
                 List.of(new IngredientData(new java.math.BigDecimal("0.5"), "TL", "Kurkuma", null),
                         new IngredientData(new java.math.BigDecimal("3"), null, "Zwiebeln", null)),
-                List.of(new StepData("Zwiebeln hacken", null, java.util.Set.of(1))));
+                List.of(new StepData("{{3}} Zwiebeln hacken", null, java.util.Set.of(1))));
         return recipes.create(RecipeKind.STANDARD, new RecipeCommand(
                 new RecipeDetails("Testdal", null, 2, null, null, null, null), content, List.of("Indisch"), null));
     }

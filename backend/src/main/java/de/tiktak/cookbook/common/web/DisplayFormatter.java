@@ -13,6 +13,8 @@ import java.util.Map;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Component;
 
+import de.tiktak.cookbook.recipe.RecipeScale;
+
 /**
  * Locale-aware display helpers for templates, available as {@code @format}.
  * Common kitchen fractions are shown as ½, ¼, ¾, ⅓ and ⅔.
@@ -50,6 +52,16 @@ public class DisplayFormatter {
             return whole.signum() == 0 ? fraction : whole.toPlainString() + fraction;
         }
         return decimal(quantity);
+    }
+
+    /** Step text with the amounts of {@code scale}; markers like {{200 g}} become "200 g". */
+    public String stepText(RecipeScale scale, String text) {
+        return scale.text(text, this::quantity);
+    }
+
+    /** Step text with the original amounts. */
+    public String stepText(String text) {
+        return stepText(RecipeScale.ORIGINAL, text);
     }
 
     /** For form fields: plain localised decimal that the parser accepts again. */

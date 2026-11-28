@@ -1,7 +1,9 @@
 package de.tiktak.cookbook.recipe.api;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 
 import de.tiktak.cookbook.category.Category;
 import de.tiktak.cookbook.note.RecipeNotes;
@@ -13,6 +15,7 @@ import de.tiktak.cookbook.recipe.Recipe;
 import de.tiktak.cookbook.recipe.RecipeCommand;
 import de.tiktak.cookbook.recipe.RecipeContent;
 import de.tiktak.cookbook.recipe.RecipeDetails;
+import de.tiktak.cookbook.recipe.RecipeScale;
 import de.tiktak.cookbook.recipe.Step;
 import de.tiktak.cookbook.recipe.StepData;
 
@@ -36,12 +39,18 @@ public final class RecipeApiMapper {
                 request.baseRecipeId());
     }
 
-    public static RecipeResponse toResponse(Recipe recipe, RecipeNotes notes, List<Recipe> variants) {
+    /**
+     * @param scale  servings to show the amounts for
+     * @param format formats converted amounts inside step texts
+     */
+    public static RecipeResponse toResponse(Recipe recipe, RecipeNotes notes, List<Recipe> variants, RecipeScale scale,
+                                            Function<BigDecimal, String> format) {
         return new RecipeResponse(
                 recipe.getId(),
                 recipe.getTitle(),
                 recipe.getDescription(),
                 recipe.getServings(),
+                scale.servings(),
                 NutritionDto.of(recipe.getNutrition()),
                 recipe.getKind(),
                 recipe.getSourceType(),
@@ -50,8 +59,8 @@ public final class RecipeApiMapper {
                 categoryNames(recipe),
                 recipe.getBaseRecipe().map(RecipeApiMapper::reference).orElse(null),
                 variants.stream().map(RecipeApiMapper::reference).toList(),
-                recipe.getIngredients().stream().map(RecipeApiMapper::ingredient).toList(),
-                recipe.getSteps().stream().map(step -> step(step, notes)).toList(),
+                recipe.getIngredients().stream().map(ingredient -> ingredient(ingredient, scale)).toList(),
+                recipe.getSteps().stream().map(step -> step(step, notes, scale, format)).toList(),
                 notes.withoutStep().stream().map(NoteResponse::of).toList(),
                 recipe.getCreatedAt(),
                 recipe.getUpdatedAt());
@@ -66,13 +75,16 @@ public final class RecipeApiMapper {
         return new RecipeResponse.RecipeReference(recipe.getId(), recipe.getTitle());
     }
 
-    private static RecipeResponse.IngredientResponse ingredient(Ingredient ingredient) {
+    private static RecipeResponse.IngredientResponse ingredient(Ingredient ingredient, RecipeScale scale) {
         return new RecipeResponse.IngredientResponse(ingredient.getId(), ingredient.getPosition(),
-                ingredient.getQuantity(), ingredient.getUnit(), ingredient.getName(), ingredient.getNote());
+                ingredient.getQuantity(), scale.quantity(ingredient.getQuantity(), ingredient.getUnit()),
+                ingredient.getUnit(), ingredient.getName(), ingredient.getNote());
     }
 
-    private static RecipeResponse.StepResponse step(Step step, RecipeNotes notes) {
+    private static RecipeResponse.StepResponse step(Step step, RecipeNotes notes, RecipeScale scale,
+                                                    Function<BigDecimal, String> format) {
         return new RecipeResponse.StepResponse(step.getId(), step.getPosition(), step.getText(),
+                scale.text(step.getText(), format),
                 step.getDurationMinutes(), step.getIngredientPositions(),
                 notes.forStep(step.getId()).stream().map(NoteResponse::of).toList());
     }

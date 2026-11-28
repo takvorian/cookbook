@@ -45,10 +45,22 @@
 
     <section class="card">
         <h2 th:text="#{recipe.ingredients}">Ingredients</h2>
+        <form class="servings" method="get" th:action="@{/recipes/{id}(id=${recipe.id})}" th:if="${scale.servings() != null}">
+            <button type="submit" class="secondary" name="servings" th:value="${scale.servings() - 1}"
+                    th:disabled="${scale.servings() <= 1}" th:attr="aria-label=#{recipe.servings.decrease}">−</button>
+            <strong th:text="#{recipes.servings(${scale.servings()})}">4 servings</strong>
+            <button type="submit" class="secondary" name="servings" th:value="${scale.servings() + 1}"
+                    th:disabled="${scale.servings() >= T(de.tiktak.cookbook.recipe.RecipeScale).MAX_SERVINGS}"
+                    th:attr="aria-label=#{recipe.servings.increase}">+</button>
+            <span class="muted" th:if="${scale.scaled}">
+                <span th:text="#{recipe.servings.convertedFrom(${recipe.servings})}">converted from 2</span>
+                · <a th:href="@{/recipes/{id}(id=${recipe.id})}" th:text="#{recipe.servings.reset}">original</a>
+            </span>
+        </form>
         <p class="muted" th:if="${#lists.isEmpty(recipe.ingredients)}" th:text="#{recipe.noIngredients}">None.</p>
         <ul class="ingredients">
             <li th:each="i : ${recipe.ingredients}">
-                <span class="quantity" th:text="${@format.quantity(i.quantity)} + ' ' + ${i.unit != null ? i.unit : ''}">200 g</span>
+                <span class="quantity" th:text="${@format.quantity(scale.quantity(i.quantity, i.unit))} + ' ' + ${i.unit != null ? i.unit : ''}">200 g</span>
                 <span th:text="${i.name}">Name</span>
                 <span class="muted" th:if="${i.note != null}" th:text="|(${i.note})|">(note)</span>
             </li>
@@ -60,10 +72,10 @@
     <ol class="steps">
         <li th:each="s : ${recipe.steps}">
             <div>
-                <div th:text="${s.text}">Step text</div>
+                <div th:text="${@format.stepText(scale, s.text)}">Step text</div>
                 <div class="step-ingredients">
                     <span th:each="i : ${recipe.ingredientsOf(s)}" class="badge"
-                          th:text="${@format.quantity(i.quantity)} + ' ' + ${i.unit != null ? i.unit + ' ' : ''} + ${i.name}">Ingredient</span>
+                          th:text="${@format.quantity(scale.quantity(i.quantity, i.unit))} + ' ' + ${i.unit != null ? i.unit + ' ' : ''} + ${i.name}">Ingredient</span>
                     <span class="badge" th:if="${s.durationMinutes != null}"
                           th:text="#{recipe.minutes(${s.durationMinutes})}">5 min</span>
                 </div>
@@ -78,7 +90,7 @@
     <section th:unless="${#lists.isEmpty(notes.withoutStep())}">
         <h2 th:text="#{recipe.notesOfRemovedSteps}">Notes on removed steps</h2>
         <div class="note" th:each="n : ${notes.withoutStep()}">
-            <div class="muted" th:text="${n.stepTextSnapshot}">Old step</div>
+            <div class="muted" th:text="${@format.stepText(n.stepTextSnapshot)}">Old step</div>
             <div th:text="${n.text}">Note</div>
             <div th:replace="~{fragments/recipe :: noteMeta(${n})}"></div>
         </div>

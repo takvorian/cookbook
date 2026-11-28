@@ -200,3 +200,6 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
 .login { max-width: 360px; margin: 10vh auto; }
 
 .htmx-request { opacity: 0.6; transition: opacity 150ms; }
+
+.servings { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+.servings button { min-width: 2.5em; padding: 4px 10px; }

@@ -13,7 +13,7 @@ import org.springframework.validation.BindingResult;
 
 import de.tiktak.cookbook.category.Category;
 import de.tiktak.cookbook.common.web.DisplayFormatter;
-import de.tiktak.cookbook.importing.QuantityParser;
+import de.tiktak.cookbook.recipe.QuantityParser;
 import de.tiktak.cookbook.recipe.Ingredient;
 import de.tiktak.cookbook.recipe.IngredientData;
 import de.tiktak.cookbook.recipe.Nutrition;

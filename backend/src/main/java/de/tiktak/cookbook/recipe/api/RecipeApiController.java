@@ -20,11 +20,13 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import de.tiktak.cookbook.common.web.DisplayFormatter;
 import de.tiktak.cookbook.note.NoteService;
 import de.tiktak.cookbook.note.api.NoteRequest;
 import de.tiktak.cookbook.note.api.NoteResponse;
 import de.tiktak.cookbook.recipe.Recipe;
 import de.tiktak.cookbook.recipe.RecipeKind;
+import de.tiktak.cookbook.recipe.RecipeScale;
 import de.tiktak.cookbook.recipe.RecipeService;
 
 @RestController
@@ -34,10 +36,12 @@ public class RecipeApiController {
 
     private final RecipeService recipes;
     private final NoteService notes;
+    private final DisplayFormatter format;
 
-    public RecipeApiController(RecipeService recipes, NoteService notes) {
+    public RecipeApiController(RecipeService recipes, NoteService notes, DisplayFormatter format) {
         this.recipes = recipes;
         this.notes = notes;
+        this.format = format;
     }
 
     @GetMapping
@@ -50,8 +54,9 @@ public class RecipeApiController {
 
     @GetMapping("/{id}")
     @Transactional(readOnly = true)
-    public RecipeResponse get(@PathVariable long id) {
-        return response(recipes.get(id));
+    public RecipeResponse get(@PathVariable long id, @RequestParam(required = false) Integer servings) {
+        Recipe recipe = recipes.get(id);
+        return response(recipe, RecipeScale.of(recipe.getServings(), servings));
     }
 
     @PostMapping
@@ -95,7 +100,12 @@ public class RecipeApiController {
     }
 
     private RecipeResponse response(Recipe recipe) {
-        return RecipeApiMapper.toResponse(recipe, notes.forRecipe(recipe.getId()), recipes.variantsOf(recipe));
+        return response(recipe, RecipeScale.of(recipe.getServings(), null));
+    }
+
+    private RecipeResponse response(Recipe recipe, RecipeScale scale) {
+        return RecipeApiMapper.toResponse(recipe, notes.forRecipe(recipe.getId()), recipes.variantsOf(recipe), scale,
+                format::quantity);
     }
 
     private ResponseEntity<RecipeResponse> created(Recipe recipe) {

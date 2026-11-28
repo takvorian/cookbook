@@ -1,4 +1,4 @@
-package de.tiktak.cookbook.importing;
+package de.tiktak.cookbook.recipe;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

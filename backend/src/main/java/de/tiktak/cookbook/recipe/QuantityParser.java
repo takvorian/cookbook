@@ -1,4 +1,4 @@
-package de.tiktak.cookbook.importing;
+package de.tiktak.cookbook.recipe;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -27,7 +27,7 @@ public final class QuantityParser {
      * A single amount: a fraction alone, or an integer or decimal optionally followed
      * by a fraction. The plain fraction comes first so that "1/2" is not read as "1".
      */
-    static final String AMOUNT_REGEX =
+    public static final String AMOUNT_REGEX =
             "(?:\\d+/\\d+|[½⅓⅔¼¾⅛]|\\d+(?:[.,]\\d+)?(?:\\s*(?:[½⅓⅔¼¾⅛]|\\d+/\\d+))?)";
 
     private static final Pattern AMOUNT = Pattern.compile(
