@@ -46,8 +46,10 @@ function Invoke-Cookbook([string] $Method, [string] $Path, [string] $Body) {
     $baseUrl = (Get-CookbookSetting 'url').TrimEnd('/')
     $headers = @{ 'X-Api-Key' = (Get-CookbookSetting 'apikey'); 'Accept-Language' = 'de' }
     $bytes = [System.Text.Encoding]::UTF8.GetBytes($Body)
-    return Invoke-RestMethod -Method $Method -Uri "$baseUrl/api/v1$Path" -Headers $headers `
+    $response = Invoke-WebRequest -UseBasicParsing -Method $Method -Uri "$baseUrl/api/v1$Path" -Headers $headers `
         -ContentType 'application/json; charset=utf-8' -Body $bytes
+    # Decode as UTF-8 explicitly; PowerShell 5.1 assumes ISO-8859-1 when the content type has no charset.
+    return [System.Text.Encoding]::UTF8.GetString($response.RawContentStream.ToArray()) | ConvertFrom-Json
 }
 
 function Send-Recipe([string] $Path) {
