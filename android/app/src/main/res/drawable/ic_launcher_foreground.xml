@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cooking pot with steam, inside the safe zone (central 66 dp) of the adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,52 L74,52 L71,72 Q70,76 66,76 L42,76 Q38,76 37,72 Z" />
+    <path
+        android:pathData="M30,52 L78,52"
+        android:strokeWidth="4"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M46,44 Q43,39 46,34 M54,44 Q51,39 54,34 M62,44 Q59,39 62,34"
+        android:strokeWidth="3"
+        android:strokeColor="#F5A27F"
+        android:strokeLineCap="round" />
+</vector>

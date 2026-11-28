@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cookbook.local/schema/recipe.schema.json",
+  "title": "Cookbook recipe (POST /api/v1/recipes)",
+  "type": "object",
+  "required": ["title"],
+  "additionalProperties": false,
+  "properties": {
+    "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "description": { "type": ["string", "null"], "maxLength": 4000 },
+    "servings": { "type": ["integer", "null"], "minimum": 1 },
+    "nutrition": {
+      "type": ["object", "null"],
+      "description": "Per serving",
+      "properties": {
+        "kcal": { "type": ["integer", "null"], "minimum": 0 },
+        "proteinGrams": { "type": ["number", "null"], "minimum": 0 },
+        "carbsGrams": { "type": ["number", "null"], "minimum": 0 },
+        "fatGrams": { "type": ["number", "null"], "minimum": 0 }
+      }
+    },
+    "sourceType": { "enum": ["MANUAL", "URL", "PDF", "SCREENSHOT", "TEXT", "MEAL_PLAN"] },
+    "sourceRef": { "type": ["string", "null"], "maxLength": 1000, "description": "URL or file name" },
+    "categories": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 100 } },
+    "baseRecipeId": { "type": ["integer", "null"], "description": "Id of the recipe this one is a variant of" },
+    "ingredients": {
+      "type": "array",
+      "description": "In the order the steps use them",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "quantity": { "type": ["number", "null"], "minimum": 0, "description": "Decimal with dot, e.g. 0.5" },
+          "unit": { "type": ["string", "null"], "maxLength": 30 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "note": { "type": ["string", "null"], "maxLength": 300 }
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "description": "One action per step, e.g. '3 Zwiebeln hacken'",
+      "items": {
+        "type": "object",
+        "required": ["text"],
+        "additionalProperties": false,
+        "properties": {
+          "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+          "durationMinutes": { "type": ["integer", "null"], "minimum": 0 },
+          "ingredientPositions": {
+            "type": "array",
+            "description": "Zero-based indexes into 'ingredients' used by this step",
+            "items": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    }
+  }
+}

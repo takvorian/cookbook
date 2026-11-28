@@ -1,0 +1,63 @@
+# Cookbook on openmediavault: paste into "Services > Compose > Files".
+# Put the variables from .env.example into the "Environment" field.
+# One-time on the server: docker login ghcr.io (token with read:packages only).
+services:
+  cookbook-db:
+    image: mariadb:11.8
+    container_name: cookbook-db
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: cookbook
+      MARIADB_USER: cookbook
+      MARIADB_PASSWORD: ${COOKBOOK_DB_PASSWORD:?set COOKBOOK_DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${COOKBOOK_DB_ROOT_PASSWORD:?set COOKBOOK_DB_ROOT_PASSWORD}
+      TZ: Europe/Berlin
+    volumes:
+      - cookbook-db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  cookbook-app:
+    image: ghcr.io/takvorian/cookbook:latest
+    container_name: cookbook-app
+    restart: unless-stopped
+    depends_on:
+      cookbook-db:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8081}:8080"
+    environment:
+      COOKBOOK_DB_HOST: cookbook-db
+      COOKBOOK_DB_PASSWORD: ${COOKBOOK_DB_PASSWORD}
+      COOKBOOK_API_KEY: ${COOKBOOK_API_KEY:?set COOKBOOK_API_KEY}
+      COOKBOOK_WEB_USER: ${COOKBOOK_WEB_USER:-admin}
+      COOKBOOK_WEB_PASSWORD_HASH: ${COOKBOOK_WEB_PASSWORD_HASH:?set COOKBOOK_WEB_PASSWORD_HASH}
+
+  # Nightly dump at 03:00 into the volume cookbook-backup; dumps older than 14 days are removed.
+  cookbook-backup:
+    image: mariadb:11.8
+    container_name: cookbook-backup
+    restart: unless-stopped
+    depends_on:
+      cookbook-db:
+        condition: service_healthy
+    environment:
+      MARIADB_PWD: ${COOKBOOK_DB_ROOT_PASSWORD}
+      TZ: Europe/Berlin
+    volumes:
+      - cookbook-backup:/backup
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          sleep $$(( $$(date -d 'tomorrow 03:00' +%s) - $$(date +%s) ))
+          mariadb-dump -h cookbook-db -u root --single-transaction cookbook | gzip > /backup/cookbook-$$(date +%F).sql.gz
+          find /backup -name 'cookbook-*.sql.gz' -mtime +14 -delete
+        done
+
+volumes:
+  cookbook-db:
+  cookbook-backup:

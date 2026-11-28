@@ -1,0 +1,25 @@
+# Gradle / build output
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.kotlin/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+out/
+
+# Android
+local.properties
+*.apk
+!backend/src/test/resources/**/*.apk
+
+# Local secrets
+.env
+deploy/.env
+
+# Signing key: never commit (public repository)
+*.jks
+*.jks.bak
+keystore.properties

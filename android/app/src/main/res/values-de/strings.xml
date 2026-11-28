@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kochbuch</string>
+
+    <string name="action_retry">Erneut versuchen</string>
+    <string name="action_refresh">Aktualisieren</string>
+    <string name="action_back">Zurück</string>
+    <string name="action_previous">Zurück</string>
+    <string name="action_next">Weiter</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_add_note">Notiz</string>
+    <string name="action_dictate">Diktieren</string>
+
+    <string name="error_loading">Der Server ist nicht erreichbar. Bitte Verbindung und Einstellungen prüfen.</string>
+
+    <string name="tab_this_week">Diese Woche</string>
+    <string name="tab_all_recipes">Alle Rezepte</string>
+    <string name="week_empty">Es gibt noch keinen Wochenplan.</string>
+    <string name="recipes_empty">Keine Rezepte gefunden.</string>
+    <string name="search_hint">Rezepte oder Zutaten suchen</string>
+
+    <string name="slot_breakfast">Frühstück</string>
+    <string name="slot_lunch">Mittag</string>
+    <string name="slot_snack">Snack</string>
+    <string name="slot_dinner">Abend</string>
+    <string name="slot_leftover">%1$s · Reste</string>
+
+    <string name="keep_screen_on">Always-On</string>
+    <string name="ingredients_title">Zutaten</string>
+    <string name="ingredients_empty">Dieses Rezept hat keine Zutaten.</string>
+    <string name="step_ingredients_title">Für diesen Schritt</string>
+    <string name="notes_title">Notizen</string>
+    <string name="note_input_typed">getippt</string>
+    <string name="note_input_voice">diktiert</string>
+
+    <string name="note_title">Notiz zu diesem Schritt</string>
+    <string name="note_hint">Was solltest du dir fürs nächste Mal merken?</string>
+    <string name="note_dictation_prompt">Notiz sprechen</string>
+    <string name="note_save_failed">Die Notiz konnte nicht gespeichert werden.</string>
+    <string name="speech_unavailable">Spracherkennung ist auf diesem Gerät nicht verfügbar.</string>
+
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_server_url">Server-Adresse</string>
+    <string name="settings_server_url_hint">http://server:8081</string>
+    <string name="settings_api_key">API-Schlüssel</string>
+    <string name="settings_keep_screen_on">Bildschirm beim Kochen anlassen</string>
+
+    <plurals name="step_position">
+        <item quantity="one">Schritt %1$d von %2$d</item>
+        <item quantity="other">Schritt %1$d von %2$d</item>
+    </plurals>
+    <plurals name="step_count">
+        <item quantity="one">%d Schritt</item>
+        <item quantity="other">%d Schritte</item>
+    </plurals>
+    <plurals name="servings">
+        <item quantity="one">%d Portion</item>
+        <item quantity="other">%d Portionen</item>
+    </plurals>
+    <plurals name="duration_minutes">
+        <item quantity="one">%d Minute</item>
+        <item quantity="other">%d Minuten</item>
+    </plurals>
+</resources>

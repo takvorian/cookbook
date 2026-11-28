@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/layout :: head(#{mealPlans.title})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('mealPlans')}"></header>
+<main>
+    <h1 th:text="#{mealPlans.title}">Meal plans</h1>
+    <p class="subtitle" th:text="#{mealPlans.subtitle}">Recipes of the weekly plans.</p>
+
+    <p class="muted" th:if="${#lists.isEmpty(plans)}" th:text="#{mealPlans.empty}">No meal plans yet.</p>
+    <ul class="list">
+        <li th:each="p : ${plans}">
+            <a class="list-item" th:classappend="${current != null and current.id == p.id} ? current"
+               th:href="@{/meal-plans/{start}(start=${p.weekStart})}">
+                <strong th:text="#{mealPlans.period(${#temporals.format(p.weekStart, #messages.msg('format.shortDate'))}, ${#temporals.format(p.weekEnd, #messages.msg('format.shortDate'))})}">28.11. – 04.12.</strong>
+                <span th:if="${p.version != null}" th:text="${p.version}">v112</span>
+                <span th:text="#{mealPlans.mealCount(${#lists.size(p.entries)})}">14 meals</span>
+                <span class="badge accent" th:if="${current != null and current.id == p.id}" th:text="#{mealPlans.current}">current</span>
+            </a>
+        </li>
+    </ul>
+</main>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/layout :: head(#{mealPlans.detailTitle})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('mealPlans')}"></header>
+<main>
+    <h1 th:text="#{mealPlans.period(${#temporals.format(plan.weekStart, #messages.msg('format.shortDate'))}, ${#temporals.format(plan.weekEnd, #messages.msg('format.shortDate'))})}">28.11. – 04.12.</h1>
+    <p class="subtitle">
+        <span th:if="${plan.version != null}" th:text="${plan.version} + ' · '">v112 ·</span>
+        <span th:text="#{mealPlans.updated(${@format.dateTime(plan.updatedAt)})}">updated</span>
+    </p>
+
+    <section class="day card" th:each="day : ${plan.entriesByDay()}">
+        <h2 th:text="${#temporals.format(day.key, #messages.msg('format.weekday'))}">Monday, 30 November</h2>
+        <div class="meal" th:each="e : ${day.value}">
+            <span class="muted" th:text="#{'mealSlot.' + ${e.slot.name()}}">Dinner</span>
+            <span>
+                <a th:href="@{/recipes/{id}(id=${e.recipe.id})}" th:text="${e.recipe.title}">Recipe</a>
+                <span class="badge" th:if="${e.leftover}" th:text="#{mealPlans.leftover}">leftover</span>
+                <span class="badge" th:if="${e.servings != null}" th:text="#{recipes.servings(${e.servings})}">2 servings</span>
+            </span>
+            <span class="muted" th:if="${e.recipe.nutrition.kcal() != null}" th:text="#{recipes.kcal(${e.recipe.nutrition.kcal()})}">500 kcal</span>
+        </div>
+    </section>
+
+    <form th:action="@{/meal-plans/{start}/delete(start=${plan.weekStart})}" method="post"
+          th:attr="onsubmit=|return confirm('#{mealPlans.deleteConfirm}')|">
+        <button type="submit" class="danger" th:text="#{mealPlans.delete}">Delete plan</button>
+    </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/layout :: head(#{login.title})}"></head>
+<body>
+<main class="login">
+    <h1 th:text="#{app.name}">Cookbook</h1>
+    <p class="subtitle" th:text="#{login.subtitle}">Please log in.</p>
+    <div class="alert" th:if="${param.error}" th:text="#{login.failed}">Login failed.</div>
+    <div class="alert info" th:if="${param.logout}" th:text="#{login.loggedOut}">Logged out.</div>
+    <form class="card" th:action="@{/login}" method="post">
+        <div class="field">
+            <label for="username" th:text="#{login.username}">User</label>
+            <input id="username" name="username" autocomplete="username" required autofocus>
+        </div>
+        <div class="field">
+            <label for="password" th:text="#{login.password}">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" th:text="#{login.submit}">Log in</button>
+    </form>
+</main>
+</body>
+</html>

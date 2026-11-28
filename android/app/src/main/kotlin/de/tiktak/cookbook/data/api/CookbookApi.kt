@@ -1,0 +1,36 @@
+package de.tiktak.cookbook.data.api
+
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+/** Retrofit definition of the endpoints the app uses. Paths are relative to the server URL. */
+interface CookbookApi {
+
+    /** Returns HTTP 404 when no meal plan exists yet. */
+    @GET("api/v1/meal-plans/current")
+    suspend fun currentMealPlan(): Response<MealPlanDto>
+
+    @GET("api/v1/recipes")
+    suspend fun searchRecipes(
+        @Query("q") query: String?,
+        @Query("kind") kind: String = STANDARD_KIND,
+    ): List<RecipeSummaryDto>
+
+    @GET("api/v1/recipes/{id}")
+    suspend fun recipe(@Path("id") id: Long): RecipeDto
+
+    @POST("api/v1/recipes/{recipeId}/steps/{stepId}/notes")
+    suspend fun addNote(
+        @Path("recipeId") recipeId: Long,
+        @Path("stepId") stepId: Long,
+        @Body note: NoteRequestDto,
+    ): NoteDto
+
+    companion object {
+        const val STANDARD_KIND = "STANDARD"
+    }
+}

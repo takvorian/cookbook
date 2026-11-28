@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* Date, input method and delete button of a note; needs "recipe" in the model. */-->
+<div th:fragment="noteMeta(n)" class="note-meta">
+    <span th:text="${@format.dateTime(n.createdAt)}">date</span>
+    <span class="badge" th:text="#{'inputMethod.' + ${n.inputMethod.name()}}">typed</span>
+    <form th:action="@{/recipes/{r}/notes/{n}/delete(r=${recipe.id},n=${n.id})}" method="post">
+        <button type="submit" class="link" th:text="#{note.delete}">Delete</button>
+    </form>
+</div>
+
+<!--/* Editor button that posts the form with a structural command; htmx swaps only #editor. */-->
+<button th:fragment="commandButton(command, label, title)" type="submit" name="command" th:value="${command}"
+        th:classappend="${#strings.length(label) <= 1} ? icon : secondary" th:title="${title}" th:text="${label}"
+        th:hx-post="${recipe == null} ? @{/recipes} : @{/recipes/{id}(id=${recipe.id})}"
+        hx-target="#editor" hx-select="#editor" hx-swap="outerHTML" formnovalidate>+</button>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${title} · #{app.name}|">Cookbook</title>
+    <link rel="stylesheet" th:href="@{/css/cookbook.css}">
+    <script th:src="@{/webjars/htmx.org/dist/htmx.min.js}" defer></script>
+</head>
+<body>
+<header th:fragment="header(active)" class="site-header">
+    <a class="brand" th:href="@{/recipes}" th:text="#{app.name}">Cookbook</a>
+    <nav>
+        <a th:href="@{/recipes}" th:classappend="${active == 'recipes'} ? active" th:text="#{nav.recipes}">Recipes</a>
+        <a th:href="@{/meal-plans}" th:classappend="${active == 'mealPlans'} ? active" th:text="#{nav.mealPlans}">Meal plans</a>
+        <a th:href="@{/import}" th:classappend="${active == 'import'} ? active" th:text="#{nav.import}">Import</a>
+        <a th:href="@{/categories}" th:classappend="${active == 'categories'} ? active" th:text="#{nav.categories}">Categories</a>
+        <a th:href="@{/android}" th:classappend="${active == 'android'} ? active" th:text="#{nav.android}">Android app</a>
+    </nav>
+    <div class="header-tools">
+        <a href="?lang=de" th:title="#{language.german}">DE</a>
+        <a href="?lang=en" th:title="#{language.english}">EN</a>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="link" th:text="#{nav.logout}">Log out</button>
+        </form>
+    </div>
+</header>
+
+<div th:fragment="error(key, arguments)" class="alert" role="alert" th:if="${key != null}"
+     th:text="${#messages.msgWithParams(key, arguments)}">Error</div>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/layout :: head(#{android.title})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('android')}"></header>
+<main>
+    <h1 th:text="#{android.title}">Android app</h1>
+    <p class="subtitle" th:text="#{android.subtitle}">Cook step by step.</p>
+    <section class="card">
+        <p th:unless="${apkAvailable}" class="muted" th:text="#{android.notAvailable}">Not available.</p>
+        <p th:if="${apkAvailable}">
+            <a class="button" th:href="@{/app/cookbook.apk}" download th:text="#{android.download}">Download</a>
+            <span class="muted" th:if="${version != null}" th:text="#{android.version(${version})}">Version</span>
+        </p>
+        <p th:utext="#{android.setupHint}">Enter the server address and API key in the settings.</p>
+    </section>
+</main>
+</body>
+</html>

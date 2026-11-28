@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cookbook.local/schema/meal-plan.schema.json",
+  "title": "Cookbook weekly meal plan (PUT /api/v1/meal-plans/{weekStart})",
+  "type": "object",
+  "required": ["weekStart", "weekEnd", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "weekStart": { "type": "string", "format": "date", "description": "Saturday the plan starts" },
+    "weekEnd": { "type": "string", "format": "date" },
+    "version": { "type": ["string", "null"], "maxLength": 30, "description": "e.g. v112" },
+    "entries": {
+      "type": "array",
+      "description": "Each date + slot at most once",
+      "items": {
+        "type": "object",
+        "required": ["date", "slot"],
+        "additionalProperties": false,
+        "properties": {
+          "date": { "type": "string", "format": "date" },
+          "slot": { "enum": ["BREAKFAST", "LUNCH", "SNACK", "DINNER"] },
+          "servings": { "type": ["integer", "null"], "minimum": 1 },
+          "recipe": { "$ref": "recipe.schema.json", "description": "Set for a freshly cooked meal" },
+          "leftoverOf": {
+            "type": "object",
+            "description": "Set instead of 'recipe' when leftovers of another meal of this plan are eaten",
+            "required": ["date", "slot"],
+            "properties": {
+              "date": { "type": "string", "format": "date" },
+              "slot": { "enum": ["BREAKFAST", "LUNCH", "SNACK", "DINNER"] }
+            }
+          }
+        },
+        "oneOf": [ { "required": ["recipe"] }, { "required": ["leftoverOf"] } ]
+      }
+    }
+  }
+}

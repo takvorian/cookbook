@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/layout :: head(#{import.title})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('import')}"></header>
+<main>
+    <h1 th:text="#{import.title}">Import</h1>
+    <p class="subtitle" th:text="#{import.subtitle}">The draft opens in the editor.</p>
+    <div th:replace="~{fragments/layout :: error(${errorKey}, ${errorArguments})}"></div>
+
+    <section class="card">
+        <h2 th:text="#{import.fromUrl}">From a web page</h2>
+        <p class="muted" th:text="#{import.fromUrlHint}">Chefkoch and most recipe sites.</p>
+        <form th:action="@{/import/url}" method="post">
+            <div class="field">
+                <label for="url" th:text="#{import.url}">Address</label>
+                <input id="url" name="url" type="url" required th:value="${url}"
+                       placeholder="https://www.chefkoch.de/rezepte/...">
+            </div>
+            <button type="submit" th:text="#{import.submit}">Import</button>
+        </form>
+    </section>
+
+    <h2 th:text="#{import.fromText}">From text</h2>
+    <form class="card" th:action="@{/import/text}" method="post">
+        <div class="field">
+            <label for="title" th:text="#{editor.recipeTitle}">Title</label>
+            <input id="title" name="title" required maxlength="200" th:value="${title}">
+        </div>
+        <div class="grid-2">
+            <div class="field">
+                <label for="ingredients" th:text="#{import.ingredientsText}">Ingredients, one per line</label>
+                <textarea id="ingredients" name="ingredients" rows="10" th:text="${ingredients}"></textarea>
+            </div>
+            <div class="field">
+                <label for="instructions" th:text="#{import.instructionsText}">Preparation</label>
+                <textarea id="instructions" name="instructions" rows="10" th:text="${instructions}"></textarea>
+            </div>
+        </div>
+        <button type="submit" th:text="#{import.submit}">Import</button>
+    </form>
+
+    <h2 th:text="#{import.fromFile}">From PDF or screenshot</h2>
+    <p class="card" th:utext="#{import.fromFileHint}">Ask Claude Code.</p>
+</main>
+</body>
+</html>

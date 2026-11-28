@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cookbook</string>
+
+    <string name="action_retry">Retry</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_back">Back</string>
+    <string name="action_previous">Back</string>
+    <string name="action_next">Next</string>
+    <string name="action_save">Save</string>
+    <string name="action_add_note">Note</string>
+    <string name="action_dictate">Dictate</string>
+
+    <string name="error_loading">Could not reach the server. Check the connection and the settings.</string>
+
+    <string name="tab_this_week">This week</string>
+    <string name="tab_all_recipes">All recipes</string>
+    <string name="week_empty">There is no meal plan yet.</string>
+    <string name="recipes_empty">No recipes found.</string>
+    <string name="search_hint">Search recipes or ingredients</string>
+
+    <string name="slot_breakfast">Breakfast</string>
+    <string name="slot_lunch">Lunch</string>
+    <string name="slot_snack">Snack</string>
+    <string name="slot_dinner">Dinner</string>
+    <string name="slot_leftover">%1$s · leftovers</string>
+
+    <string name="keep_screen_on">Always on</string>
+    <string name="ingredients_title">Ingredients</string>
+    <string name="ingredients_empty">This recipe has no ingredients.</string>
+    <string name="step_ingredients_title">For this step</string>
+    <string name="notes_title">Notes</string>
+    <string name="note_input_typed">typed</string>
+    <string name="note_input_voice">dictated</string>
+
+    <string name="note_title">Note on this step</string>
+    <string name="note_hint">What should you remember next time?</string>
+    <string name="note_dictation_prompt">Speak your note</string>
+    <string name="note_save_failed">The note could not be saved.</string>
+    <string name="speech_unavailable">Speech recognition is not available on this device.</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_server_url">Server URL</string>
+    <string name="settings_server_url_hint">http://server:8081</string>
+    <string name="settings_api_key">API key</string>
+    <string name="settings_keep_screen_on">Keep the screen on while cooking</string>
+
+    <plurals name="step_position">
+        <item quantity="one">Step %1$d of %2$d</item>
+        <item quantity="other">Step %1$d of %2$d</item>
+    </plurals>
+    <plurals name="step_count">
+        <item quantity="one">%d step</item>
+        <item quantity="other">%d steps</item>
+    </plurals>
+    <plurals name="servings">
+        <item quantity="one">%d serving</item>
+        <item quantity="other">%d servings</item>
+    </plurals>
+    <plurals name="duration_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+</resources>

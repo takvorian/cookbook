@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/layout :: head(#{categories.title})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('categories')}"></header>
+<main>
+    <h1 th:text="#{categories.title}">Categories</h1>
+    <p class="subtitle" th:text="#{categories.subtitle}">Group your recipes.</p>
+    <div th:replace="~{fragments/layout :: error(${errorKey}, ${errorArguments})}"></div>
+
+    <form class="search" th:action="@{/categories}" method="post">
+        <input name="name" required maxlength="100" th:placeholder="#{categories.newName}"
+               th:attr="aria-label=#{categories.newName}">
+        <button type="submit" th:text="#{categories.add}">Add</button>
+    </form>
+
+    <p class="muted" th:if="${#lists.isEmpty(categories)}" th:text="#{categories.empty}">No categories yet.</p>
+    <ul class="list">
+        <li class="list-item" th:each="c : ${categories}">
+            <a th:href="@{/recipes(category=${c.id})}"><strong th:text="${c.name}">Name</strong></a>
+            <form th:action="@{/categories/{id}/delete(id=${c.id})}" method="post" style="margin-left:auto"
+                  th:attr="onsubmit=|return confirm('#{categories.deleteConfirm}')|">
+                <button type="submit" class="link" th:text="#{categories.delete}">Delete</button>
+            </form>
+        </li>
+    </ul>
+</main>
+</body>
+</html>

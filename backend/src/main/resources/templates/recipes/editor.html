@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/layout :: head(${recipe == null} ? #{editor.newTitle} : #{editor.editTitle(${recipe.title})})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('recipes')}"></header>
+<main>
+    <h1 th:text="${recipe == null} ? #{editor.newTitle} : #{editor.editTitle(${recipe.title})}">Edit</h1>
+
+    <!--/* Structural buttons post the whole form with a "command"; htmx swaps only #editor. */-->
+    <form id="recipe-form" method="post" th:object="${form}"
+          th:action="${recipe == null} ? @{/recipes} : @{/recipes/{id}(id=${recipe.id})}">
+        <div id="editor">
+            <div th:replace="~{fragments/layout :: error(${errorKey}, ${errorArguments})}"></div>
+            <div class="alert" th:if="${#fields.hasErrors('*')}" th:text="#{editor.checkInput}">Please check.</div>
+
+            <section class="card">
+                <div class="field">
+                    <label for="title" th:text="#{editor.recipeTitle}">Title</label>
+                    <input id="title" th:field="*{title}" th:errorclass="invalid" required maxlength="200">
+                    <div class="field-error" th:errors="*{title}"></div>
+                </div>
+                <div class="field">
+                    <label for="description" th:text="#{editor.description}">Description</label>
+                    <textarea id="description" th:field="*{description}"></textarea>
+                </div>
+                <div class="grid-4">
+                    <div class="field">
+                        <label for="servings" th:text="#{editor.servings}">Servings</label>
+                        <input id="servings" type="number" min="1" th:field="*{servings}">
+                    </div>
+                    <div class="field">
+                        <label for="kcal" th:text="#{editor.kcal}">kcal</label>
+                        <input id="kcal" type="number" min="0" th:field="*{kcal}">
+                    </div>
+                    <div class="field">
+                        <label for="proteinGrams" th:text="#{editor.protein}">Protein</label>
+                        <input id="proteinGrams" type="number" min="0" step="0.1" th:field="*{proteinGrams}">
+                    </div>
+                    <div class="field">
+                        <label for="carbsGrams" th:text="#{editor.carbs}">Carbs</label>
+                        <input id="carbsGrams" type="number" min="0" step="0.1" th:field="*{carbsGrams}">
+                    </div>
+                    <div class="field">
+                        <label for="fatGrams" th:text="#{editor.fat}">Fat</label>
+                        <input id="fatGrams" type="number" min="0" step="0.1" th:field="*{fatGrams}">
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="categories" th:text="#{editor.categories}">Categories</label>
+                        <input id="categories" th:field="*{categories}" th:placeholder="#{editor.categoriesHint}">
+                    </div>
+                    <div class="field">
+                        <label for="baseRecipeId" th:text="#{editor.baseRecipe}">Base recipe</label>
+                        <select id="baseRecipeId" th:field="*{baseRecipeId}">
+                            <option value="" th:text="#{editor.noBaseRecipe}">none</option>
+                            <option th:each="b : ${baseCandidates}" th:value="${b.id}" th:text="${b.title}">Base</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="sourceType" th:text="#{editor.sourceType}">Source</label>
+                        <select id="sourceType" th:field="*{sourceType}">
+                            <option th:each="t : ${sourceTypes}" th:value="${t}" th:text="#{'sourceType.' + ${t.name()}}">Source</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="sourceRef" th:text="#{editor.sourceRef}">Source reference</label>
+                        <input id="sourceRef" th:field="*{sourceRef}" maxlength="1000">
+                    </div>
+                </div>
+            </section>
+
+            <h2 th:text="#{recipe.ingredients}">Ingredients</h2>
+            <p class="muted" th:text="#{editor.ingredientsHint}">Quantity accepts 1,5 or ½.</p>
+            <div class="editor-row ingredient-row" th:each="row, it : *{ingredients}">
+                <div class="row-number" th:text="${it.count} + '.'">1.</div>
+                <div>
+                    <input th:field="*{ingredients[__${it.index}__].quantity}" th:errorclass="invalid"
+                           th:placeholder="#{editor.quantity}" th:attr="aria-label=#{editor.quantity}">
+                    <div class="field-error" th:errors="*{ingredients[__${it.index}__].quantity}"></div>
+                </div>
+                <input th:field="*{ingredients[__${it.index}__].unit}" maxlength="30"
+                       th:placeholder="#{editor.unit}" th:attr="aria-label=#{editor.unit}">
+                <div>
+                    <input th:field="*{ingredients[__${it.index}__].name}" th:errorclass="invalid" maxlength="200"
+                           th:placeholder="#{editor.ingredientName}" th:attr="aria-label=#{editor.ingredientName}">
+                    <div class="field-error" th:errors="*{ingredients[__${it.index}__].name}"></div>
+                </div>
+                <input th:field="*{ingredients[__${it.index}__].note}" maxlength="300"
+                       th:placeholder="#{editor.note}" th:attr="aria-label=#{editor.note}">
+                <div class="row-actions">
+                    <button th:replace="~{fragments/recipe :: commandButton('moveIngredientUp:' + ${it.index}, '↑', #{editor.moveUp})}"></button>
+                    <button th:replace="~{fragments/recipe :: commandButton('moveIngredientDown:' + ${it.index}, '↓', #{editor.moveDown})}"></button>
+                    <button th:replace="~{fragments/recipe :: commandButton('removeIngredient:' + ${it.index}, '✕', #{editor.remove})}"></button>
+                </div>
+            </div>
+            <p><button th:replace="~{fragments/recipe :: commandButton('addIngredient', #{editor.addIngredient}, #{editor.addIngredient})}"></button></p>
+
+            <h2 th:text="#{recipe.steps}">Steps</h2>
+            <p class="muted" th:text="#{editor.stepsHint}">One action per step.</p>
+            <div class="editor-row step-row" th:each="row, it : *{steps}">
+                <div class="row-number" th:text="${it.count} + '.'">1.</div>
+                <div>
+                    <textarea th:field="*{steps[__${it.index}__].text}" rows="2"
+                              th:placeholder="#{editor.stepText}" th:attr="aria-label=#{editor.stepText}"></textarea>
+                    <div class="grid-2">
+                        <div>
+                            <label th:for="|steps${it.index}.durationMinutes|" th:text="#{editor.duration}">Minutes</label>
+                            <input type="number" min="0" th:field="*{steps[__${it.index}__].durationMinutes}">
+                        </div>
+                    </div>
+                    <div class="checkbox-list" th:unless="${#lists.isEmpty(form.ingredients)}">
+                        <span class="muted" th:text="#{editor.usesIngredients}">Uses:</span>
+                        <label th:each="ingredient, ii : *{ingredients}">
+                            <input type="checkbox" th:field="*{steps[__${it.index}__].ingredientPositions}" th:value="${ii.index}">
+                            <span th:text="${ii.count} + '. ' + ${ingredient.name ?: ''}">1. Onion</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="row-actions">
+                    <button th:replace="~{fragments/recipe :: commandButton('moveStepUp:' + ${it.index}, '↑', #{editor.moveUp})}"></button>
+                    <button th:replace="~{fragments/recipe :: commandButton('moveStepDown:' + ${it.index}, '↓', #{editor.moveDown})}"></button>
+                    <button th:replace="~{fragments/recipe :: commandButton('removeStep:' + ${it.index}, '✕', #{editor.remove})}"></button>
+                </div>
+            </div>
+            <p><button th:replace="~{fragments/recipe :: commandButton('addStep', #{editor.addStep}, #{editor.addStep})}"></button></p>
+        </div>
+
+        <div class="toolbar">
+            <button type="submit" th:text="#{editor.save}">Save</button>
+            <a class="button secondary" th:href="${recipe == null} ? @{/recipes} : @{/recipes/{id}(id=${recipe.id})}"
+               th:text="#{editor.cancel}">Cancel</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

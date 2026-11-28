@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/layout :: head(${recipe.title})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header(${recipe.kind.name() == 'MEAL_PLAN'} ? 'mealPlans' : 'recipes')}"></header>
+<main>
+    <h1 th:text="${recipe.title}">Title</h1>
+    <p class="subtitle">
+        <span class="badge accent" th:if="${recipe.kind.name() == 'MEAL_PLAN'}" th:text="#{kind.MEAL_PLAN}">Meal plan</span>
+        <span th:if="${recipe.servings != null}" th:text="#{recipes.servings(${recipe.servings})}">2 servings</span>
+        <span th:if="${recipe.nutrition.kcal() != null}" th:text="'· ' + #{recipes.kcalPerServing(${recipe.nutrition.kcal()})}">500 kcal</span>
+        <span th:each="c : ${recipe.sortedCategories}" class="badge" th:text="${c.name}">Category</span>
+    </p>
+
+    <div class="toolbar">
+        <a class="button" th:href="@{/recipes/{id}/edit(id=${recipe.id})}" th:text="#{recipe.edit}">Edit</a>
+        <form th:action="@{/recipes/{id}/variants(id=${recipe.id})}" method="post"
+              th:if="${recipe.kind.name() == 'STANDARD'}">
+            <button type="submit" class="secondary" th:text="#{recipe.deriveVariant}">Derive variant</button>
+        </form>
+        <form th:action="@{/recipes/{id}/adopt(id=${recipe.id})}" method="post"
+              th:if="${recipe.kind.name() == 'MEAL_PLAN'}">
+            <button type="submit" class="secondary" th:text="#{recipe.adopt}">Add to collection</button>
+        </form>
+        <form th:action="@{/recipes/{id}/delete(id=${recipe.id})}" method="post"
+              th:attr="onsubmit=|return confirm('#{recipe.deleteConfirm}')|">
+            <button type="submit" class="danger" th:text="#{recipe.delete}">Delete</button>
+        </form>
+    </div>
+
+    <p th:if="${recipe.description != null}" th:text="${recipe.description}">Description</p>
+
+    <p class="muted" th:if="${recipe.baseRecipe.isPresent()}">
+        <span th:text="#{recipe.variantOf}">Variant of</span>
+        <a th:href="@{/recipes/{id}(id=${recipe.baseRecipe.get().id})}" th:text="${recipe.baseRecipe.get().title}">Base</a>
+    </p>
+    <p class="muted" th:if="${recipe.sourceRef != null}">
+        <span th:text="#{'sourceType.' + ${recipe.sourceType.name()}}">Source</span>:
+        <a th:if="${#strings.startsWith(recipe.sourceRef, 'http')}" th:href="${recipe.sourceRef}"
+           th:text="${recipe.sourceRef}" rel="noopener noreferrer" target="_blank">URL</a>
+        <span th:unless="${#strings.startsWith(recipe.sourceRef, 'http')}" th:text="${recipe.sourceRef}">File</span>
+    </p>
+
+    <section class="card">
+        <h2 th:text="#{recipe.ingredients}">Ingredients</h2>
+        <p class="muted" th:if="${#lists.isEmpty(recipe.ingredients)}" th:text="#{recipe.noIngredients}">None.</p>
+        <ul class="ingredients">
+            <li th:each="i : ${recipe.ingredients}">
+                <span class="quantity" th:text="${@format.quantity(i.quantity)} + ' ' + ${i.unit != null ? i.unit : ''}">200 g</span>
+                <span th:text="${i.name}">Name</span>
+                <span class="muted" th:if="${i.note != null}" th:text="|(${i.note})|">(note)</span>
+            </li>
+        </ul>
+    </section>
+
+    <h2 th:text="#{recipe.steps}">Steps</h2>
+    <p class="muted" th:if="${#lists.isEmpty(recipe.steps)}" th:text="#{recipe.noSteps}">None.</p>
+    <ol class="steps">
+        <li th:each="s : ${recipe.steps}">
+            <div>
+                <div th:text="${s.text}">Step text</div>
+                <div class="step-ingredients">
+                    <span th:each="i : ${recipe.ingredientsOf(s)}" class="badge"
+                          th:text="${@format.quantity(i.quantity)} + ' ' + ${i.unit != null ? i.unit + ' ' : ''} + ${i.name}">Ingredient</span>
+                    <span class="badge" th:if="${s.durationMinutes != null}"
+                          th:text="#{recipe.minutes(${s.durationMinutes})}">5 min</span>
+                </div>
+                <div class="note" th:each="n : ${notes.forStep(s.id)}">
+                    <div th:text="${n.text}">Note</div>
+                    <div th:replace="~{fragments/recipe :: noteMeta(${n})}"></div>
+                </div>
+            </div>
+        </li>
+    </ol>
+
+    <section th:unless="${#lists.isEmpty(notes.withoutStep())}">
+        <h2 th:text="#{recipe.notesOfRemovedSteps}">Notes on removed steps</h2>
+        <div class="note" th:each="n : ${notes.withoutStep()}">
+            <div class="muted" th:text="${n.stepTextSnapshot}">Old step</div>
+            <div th:text="${n.text}">Note</div>
+            <div th:replace="~{fragments/recipe :: noteMeta(${n})}"></div>
+        </div>
+    </section>
+
+    <section th:unless="${#lists.isEmpty(differences)}">
+        <h2 th:text="#{recipe.differencesToBase}">Differences to base recipe</h2>
+        <table>
+            <thead><tr>
+                <th th:text="#{recipe.ingredient}">Ingredient</th>
+                <th th:text="#{recipe.base}">Base</th>
+                <th th:text="#{recipe.variant}">Variant</th>
+                <th></th>
+            </tr></thead>
+            <tbody>
+            <tr th:each="d : ${differences}" th:classappend="|change-${d.change().name()}|">
+                <td th:text="${d.name()}">Name</td>
+                <td th:text="${d.base() == null} ? '–' : ${@format.quantity(d.base().quantity())} + ' ' + ${d.base().unit() ?: ''}">1</td>
+                <td th:text="${d.variant() == null} ? '–' : ${@format.quantity(d.variant().quantity())} + ' ' + ${d.variant().unit() ?: ''}">2</td>
+                <td th:text="#{'ingredientChange.' + ${d.change().name()}}">changed</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section th:unless="${#lists.isEmpty(variants)}">
+        <h2 th:text="#{recipe.variants}">Variants</h2>
+        <ul class="list">
+            <li th:each="v : ${variants}">
+                <a class="list-item" th:href="@{/recipes/{id}(id=${v.id})}">
+                    <strong th:text="${v.title}">Variant</strong>
+                    <span class="badge" th:if="${v.kind.name() == 'MEAL_PLAN'}" th:text="#{kind.MEAL_PLAN}">Meal plan</span>
+                </a>
+            </li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

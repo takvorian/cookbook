@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/layout :: head(#{recipes.title})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('recipes')}"></header>
+<main>
+    <h1 th:text="#{recipes.title}">Recipes</h1>
+    <p class="subtitle" th:text="#{recipes.subtitle}">Your collection.</p>
+
+    <div class="toolbar">
+        <a class="button" th:href="@{/recipes/new}" th:text="#{recipes.new}">New recipe</a>
+        <a class="button secondary" th:href="@{/import}" th:text="#{recipes.import}">Import</a>
+    </div>
+
+    <form class="search" th:action="@{/recipes}" method="get"
+          th:hx-get="@{/recipes}" hx-trigger="input changed delay:300ms from:#q, change from:#category, submit"
+          hx-target="#results" hx-select="#results" hx-swap="outerHTML" hx-push-url="true">
+        <input id="q" type="search" name="q" th:value="${q}" th:placeholder="#{recipes.searchPlaceholder}"
+               th:attr="aria-label=#{recipes.searchPlaceholder}">
+        <select id="category" name="category" th:attr="aria-label=#{recipes.category}">
+            <option value="" th:text="#{recipes.allCategories}">All categories</option>
+            <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"
+                    th:selected="${c.id == selectedCategory}">Category</option>
+        </select>
+        <noscript><button type="submit" th:text="#{recipes.search}">Search</button></noscript>
+    </form>
+
+    <div id="results">
+        <p class="muted" th:if="${#lists.isEmpty(recipes)}" th:text="#{recipes.empty}">No recipes found.</p>
+        <ul class="list" th:unless="${#lists.isEmpty(recipes)}">
+            <li th:each="r : ${recipes}">
+                <a class="list-item" th:href="@{/recipes/{id}(id=${r.id})}">
+                    <strong th:text="${r.title}">Title</strong>
+                    <span th:if="${r.servings != null}" th:text="#{recipes.servings(${r.servings})}">2 servings</span>
+                    <span th:if="${r.nutrition.kcal() != null}" th:text="#{recipes.kcal(${r.nutrition.kcal()})}">500 kcal</span>
+                    <span th:text="#{recipes.stepCount(${#lists.size(r.steps)})}">5 steps</span>
+                    <span th:each="c : ${r.sortedCategories}" class="badge" th:text="${c.name}">Category</span>
+                </a>
+            </li>
+        </ul>
+    </div>
+</main>
+</body>
+</html>

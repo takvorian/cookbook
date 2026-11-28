@@ -1,0 +1,10 @@
+.gradle/
+build/
+.kotlin/
+local.properties
+.idea/
+
+# Signing key and its passwords (public repository)
+*.jks
+*.jks.bak
+keystore.properties
