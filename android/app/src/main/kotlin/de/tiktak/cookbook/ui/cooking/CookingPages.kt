@@ -25,15 +25,9 @@ import de.tiktak.cookbook.ui.common.Formatting
 import de.tiktak.cookbook.ui.common.currentLocale
 
 @Composable
-fun IngredientsPage(recipe: RecipeDto) {
+fun IngredientsPage(recipe: RecipeDto, servingsSelector: @Composable () -> Unit) {
     Text(stringResource(R.string.ingredients_title), style = MaterialTheme.typography.headlineSmall)
-    recipe.servings?.let { servings ->
-        Text(
-            pluralStringResource(R.plurals.servings, servings, servings),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    servingsSelector()
     Spacer(Modifier.height(12.dp))
     if (recipe.ingredients.isEmpty()) {
         Text(stringResource(R.string.ingredients_empty))
@@ -46,7 +40,7 @@ fun IngredientsPage(recipe: RecipeDto) {
 
 @Composable
 fun StepPage(recipe: RecipeDto, step: StepDto) {
-    Text(step.text, style = MaterialTheme.typography.headlineSmall)
+    Text(step.shownText, style = MaterialTheme.typography.headlineSmall)
     step.durationMinutes?.let { minutes ->
         Text(
             pluralStringResource(R.plurals.duration_minutes, minutes, minutes),

@@ -28,6 +28,8 @@ Der Nutzer gibt eine Datei (z. B. aus `D:\kdrive\Rezepte`) und bittet um Import:
      „{{1–2}} Chilis“. Teilmengen einer Zutat genauso („{{½ TL}} vom Salz jetzt, den Rest später“). **Nicht** markieren:
      Zeiten, Temperaturen, Stufen, Größen („1,5-cm-Würfel“, „28er Form“), Anzahl Portionen/Schälchen und persönliche
      Teller-Portionen („Dein Teller: 100 g Penne“). Format im Marker: Zahl (½, 1,5, 1 ½) + optional Einheit.
+     Stückzahlen beim Formen/Teilen der Masse markieren („in {{16}} Portionen zu je 60 g“, „{{10}} Bällchen formen“),
+     das Gewicht pro Stück, Stück je Pfannendurchgang und Schneiden einer Form („in 8 Stücke schneiden“) nicht.
    - Passende Kategorien vergeben (vorhandene zuerst: `GET /api/v1/categories`).
 3. Senden: `powershell -File D:\claude\kochbuch\scripts\cookbook.ps1 -Recipe <datei.json>`.
 4. Ergebnis (Titel, id) melden; Webinterface zeigt es unter `/recipes/<id>`.

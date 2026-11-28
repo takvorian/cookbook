@@ -8,6 +8,8 @@ import de.tiktak.cookbook.data.api.RecipeDto
 import de.tiktak.cookbook.data.api.StepDto
 import de.tiktak.cookbook.data.settings.SettingsRepository
 import de.tiktak.cookbook.ui.common.resultOf
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,18 +30,25 @@ data class CookingUiState(
     val noteStepId: Long? = null,
     val savingNote: Boolean = false,
     val failedNote: PendingNote? = null,
+    /** Servings shown in the selector; `null` while loading or when the recipe cannot be scaled. */
+    val servings: Int? = null,
+    val servingsChangeFailed: Boolean = false,
 ) {
     val stepCount: Int get() = recipe?.steps?.size ?: 0
     val pageCount: Int get() = stepCount + LEADING_PAGES
     val lastPage: Int get() = pageCount - 1
     val canGoBack: Boolean get() = currentPage > INGREDIENTS_PAGE
     val canGoForward: Boolean get() = currentPage < lastPage
+    val canDecreaseServings: Boolean get() = servings != null && servings > MIN_SERVINGS
+    val canIncreaseServings: Boolean get() = servings != null && servings < MAX_SERVINGS
 
     fun stepAt(page: Int): StepDto? = recipe?.steps?.getOrNull(page - LEADING_PAGES)
 
     companion object {
         const val INGREDIENTS_PAGE = 0
         const val LEADING_PAGES = 1
+        const val MIN_SERVINGS = 1
+        const val MAX_SERVINGS = 100
     }
 }
 
@@ -52,20 +61,22 @@ class CookingViewModel(
     private val mutableState = MutableStateFlow(CookingUiState())
     val state: StateFlow<CookingUiState> = mutableState.asStateFlow()
 
+    /** The running (or debounced) recipe request; a newer one replaces it. */
+    private var loadJob: Job? = null
+
     init {
         observeKeepScreenOn()
         load()
     }
 
-    fun load() {
-        mutableState.update { it.copy(loading = true, loadFailed = false) }
-        viewModelScope.launch {
-            val recipe = resultOf { recipes.recipe(recipeId) }.getOrNull()
-            mutableState.update {
-                it.copy(loading = false, loadFailed = recipe == null, recipe = recipe ?: it.recipe)
-            }
-        }
-    }
+    /** Loads the recipe with the servings currently chosen (the original ones at first). */
+    fun load() = loadRecipe(state.value.servings, delayMillis = 0)
+
+    fun increaseServings() = changeServings(by = 1)
+
+    fun decreaseServings() = changeServings(by = -1)
+
+    fun dismissServingsError() = mutableState.update { it.copy(servingsChangeFailed = false) }
 
     fun goTo(page: Int) {
         mutableState.update { it.copy(currentPage = page.coerceIn(CookingUiState.INGREDIENTS_PAGE, it.lastPage)) }
@@ -97,6 +108,40 @@ class CookingViewModel(
 
     fun discardFailedNote() = mutableState.update { it.copy(failedNote = null) }
 
+    /** Updates the selector at once; the recipe is reloaded after a short pause so rapid taps cause one request. */
+    private fun changeServings(by: Int) {
+        val current = state.value.servings ?: return
+        val target = (current + by).coerceIn(CookingUiState.MIN_SERVINGS, CookingUiState.MAX_SERVINGS)
+        if (target == current) return
+        mutableState.update { it.copy(servings = target, servingsChangeFailed = false) }
+        loadRecipe(target, delayMillis = SERVINGS_DEBOUNCE_MILLIS)
+    }
+
+    private fun loadRecipe(servings: Int?, delayMillis: Long) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            delay(delayMillis)
+            mutableState.update { it.copy(loading = true, loadFailed = false) }
+            val recipe = resultOf { recipes.recipe(recipeId, servings) }.getOrNull()
+            mutableState.update { current -> if (recipe == null) current.withLoadFailure() else current.withLoaded(recipe) }
+        }
+    }
+
+    private fun CookingUiState.withLoaded(loaded: RecipeDto) = copy(
+        loading = false,
+        loadFailed = false,
+        recipe = loaded.withNotesKeptFrom(recipe),
+        servings = loaded.displayServings,
+    )
+
+    /** Without a recipe the screen shows the error; otherwise the selector falls back to the shown servings. */
+    private fun CookingUiState.withLoadFailure() =
+        if (recipe == null) {
+            copy(loading = false, loadFailed = true)
+        } else {
+            copy(loading = false, servings = recipe.displayServings, servingsChangeFailed = true)
+        }
+
     private fun submit(note: PendingNote) {
         mutableState.update { it.copy(savingNote = true, failedNote = null, noteStepId = null) }
         viewModelScope.launch {
@@ -116,5 +161,8 @@ class CookingViewModel(
             settings.settings.collect { current -> mutableState.update { it.copy(keepScreenOn = current.keepScreenOn) } }
         }
     }
-}
 
+    companion object {
+        const val SERVINGS_DEBOUNCE_MILLIS = 300L
+    }
+}

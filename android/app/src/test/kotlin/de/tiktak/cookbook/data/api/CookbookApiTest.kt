@@ -4,12 +4,14 @@ import de.tiktak.cookbook.data.RemoteRecipeRepository
 import de.tiktak.cookbook.data.settings.Settings
 import de.tiktak.cookbook.testing.FakeSettingsRepository
 import java.net.HttpURLConnection
+import java.util.Locale
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -43,6 +45,41 @@ class CookbookApiTest {
         assertEquals(listOf("Zwiebeln"), recipe.ingredientsOf(recipe.steps[0]).map { it.name })
         assertEquals(InputMethod.VOICE, recipe.steps[0].notes.single().inputMethod)
         assertEquals(450, recipe.nutrition?.kcal)
+    }
+
+    @Test
+    fun `requests scaled servings in the device language and reads the display fields`() = runTest {
+        server.enqueue(json(SCALED_RECIPE_JSON))
+        val defaultLocale = Locale.getDefault()
+        Locale.setDefault(Locale.GERMANY)
+
+        val recipe = try {
+            repository.recipe(7, servings = 4)
+        } finally {
+            Locale.setDefault(defaultLocale)
+        }
+
+        val request = server.takeRequest()
+        assertEquals("/api/v1/recipes/7?servings=4", request.path)
+        assertEquals("de-DE", request.getHeader(CookbookApiFactory.ACCEPT_LANGUAGE_HEADER))
+        assertEquals(4, recipe.displayServings)
+        assertTrue(recipe.isScaled)
+        assertEquals(1.0, recipe.ingredients[0].shownQuantity!!, DELTA)
+        assertEquals(0.5, recipe.ingredients[0].quantity!!, DELTA)
+        assertEquals("1 TL Kurkuma anrösten", recipe.steps[0].shownText)
+    }
+
+    @Test
+    fun `falls back to raw values when an older server omits the display fields`() = runTest {
+        server.enqueue(json(RECIPE_JSON))
+
+        val recipe = repository.recipe(7)
+
+        assertEquals("/api/v1/recipes/7", server.takeRequest().path)
+        assertNull(recipe.displayServings)
+        assertEquals(0.5, recipe.ingredients[1].shownQuantity!!, DELTA)
+        assertEquals("3 Zwiebeln hacken", recipe.steps[0].shownText)
+        assertEquals("Kurkuma zugeben", recipe.steps[1].shownText)
     }
 
     @Test
@@ -111,7 +148,7 @@ class CookbookApiTest {
                 {"id": 2, "position": 1, "quantity": 0.5, "unit": "TL", "name": "Kurkuma", "note": "Vorrat"}
               ],
               "steps": [
-                {"id": 11, "position": 0, "text": "3 Zwiebeln hacken", "durationMinutes": 5,
+                {"id": 11, "position": 0, "text": "{{3}} Zwiebeln hacken", "durationMinutes": 5,
                  "ingredientPositions": [0],
                  "notes": [{"id": 4, "stepId": 11, "stepText": "3 Zwiebeln hacken", "text": "Feiner hacken",
                             "inputMethod": "VOICE", "createdAt": "2026-11-27T19:30:00.123456Z"}]},
@@ -120,6 +157,19 @@ class CookbookApiTest {
               ],
               "notesWithoutStep": [],
               "createdAt": "2026-11-27T10:00:00Z", "updatedAt": "2026-11-27T10:00:00Z"
+            }
+        """.trimIndent()
+
+        val SCALED_RECIPE_JSON = """
+            {
+              "id": 7, "title": "Kurkuma", "servings": 2, "displayServings": 4,
+              "ingredients": [
+                {"id": 1, "position": 0, "quantity": 0.5, "displayQuantity": 1, "unit": "TL", "name": "Kurkuma"}
+              ],
+              "steps": [
+                {"id": 11, "position": 0, "text": "{{0.5 TL}} Kurkuma anrösten", "displayText": "1 TL Kurkuma anrösten",
+                 "ingredientPositions": [0], "notes": []}
+              ]
             }
         """.trimIndent()
 

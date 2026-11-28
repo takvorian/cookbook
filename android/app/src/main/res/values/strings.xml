@@ -30,6 +30,9 @@
     <string name="ingredients_empty">This recipe has no ingredients.</string>
     <string name="step_ingredients_title">For this step</string>
     <string name="notes_title">Notes</string>
+    <string name="servings_decrease">Fewer servings</string>
+    <string name="servings_increase">More servings</string>
+    <string name="servings_change_failed">The servings could not be changed.</string>
     <string name="note_input_typed">typed</string>
     <string name="note_input_voice">dictated</string>
 
@@ -56,6 +59,10 @@
     <plurals name="servings">
         <item quantity="one">%d serving</item>
         <item quantity="other">%d servings</item>
+    </plurals>
+    <plurals name="servings_scaled_from">
+        <item quantity="one">Converted from %d serving</item>
+        <item quantity="other">Converted from %d servings</item>
     </plurals>
     <plurals name="duration_minutes">
         <item quantity="one">%d minute</item>

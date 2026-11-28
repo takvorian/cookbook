@@ -24,7 +24,8 @@ interface RecipeRepository {
 
     suspend fun searchRecipes(query: String): List<RecipeSummaryDto>
 
-    suspend fun recipe(id: Long): RecipeDto
+    /** [servings] scales the quantities; `null` loads the original servings. */
+    suspend fun recipe(id: Long, servings: Int? = null): RecipeDto
 
     suspend fun addNote(recipeId: Long, stepId: Long, text: String, inputMethod: InputMethod): NoteDto
 }
@@ -51,7 +52,7 @@ class RemoteRecipeRepository(
     override suspend fun searchRecipes(query: String): List<RecipeSummaryDto> =
         api().searchRecipes(query.trim().ifEmpty { null })
 
-    override suspend fun recipe(id: Long): RecipeDto = api().recipe(id)
+    override suspend fun recipe(id: Long, servings: Int?): RecipeDto = api().recipe(id, servings)
 
     override suspend fun addNote(recipeId: Long, stepId: Long, text: String, inputMethod: InputMethod): NoteDto =
         api().addNote(recipeId, stepId, NoteRequestDto(text.trim(), inputMethod))

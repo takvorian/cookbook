@@ -20,9 +20,9 @@ object Formatting {
     fun quantity(value: Double, locale: Locale): String =
         NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = MAX_QUANTITY_DECIMALS }.format(value)
 
-    /** Amount, unit and name, e.g. "0,5 TL Kurkuma". The note is shown separately. */
+    /** Shown (possibly scaled) amount, unit and name, e.g. "0,5 TL Kurkuma". The note is shown separately. */
     fun ingredient(ingredient: IngredientDto, locale: Locale): String =
-        listOfNotNull(ingredient.quantity?.let { quantity(it, locale) }, ingredient.unit, ingredient.name)
+        listOfNotNull(ingredient.shownQuantity?.let { quantity(it, locale) }, ingredient.unit, ingredient.name)
             .joinToString(" ")
 
     fun day(isoDate: String, locale: Locale): String {

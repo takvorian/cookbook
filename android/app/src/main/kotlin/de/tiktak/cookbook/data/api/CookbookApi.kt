@@ -20,8 +20,9 @@ interface CookbookApi {
         @Query("kind") kind: String = STANDARD_KIND,
     ): List<RecipeSummaryDto>
 
+    /** [servings] (1-100) scales the quantities; `null` keeps the original servings. */
     @GET("api/v1/recipes/{id}")
-    suspend fun recipe(@Path("id") id: Long): RecipeDto
+    suspend fun recipe(@Path("id") id: Long, @Query("servings") servings: Int? = null): RecipeDto
 
     @POST("api/v1/recipes/{recipeId}/steps/{stepId}/notes")
     suspend fun addNote(

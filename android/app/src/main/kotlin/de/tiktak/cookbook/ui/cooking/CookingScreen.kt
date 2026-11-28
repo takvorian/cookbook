@@ -58,6 +58,10 @@ object CookingTestTags {
     const val BACK = "cooking_back"
     const val POSITION = "cooking_position"
     const val KEEP_SCREEN_ON = "cooking_keep_screen_on"
+    const val SERVINGS_DECREASE = "cooking_servings_decrease"
+    const val SERVINGS_INCREASE = "cooking_servings_increase"
+    const val SERVINGS_VALUE = "cooking_servings_value"
+    const val SERVINGS_HINT = "cooking_servings_hint"
 }
 
 /** Callbacks of the cooking screen, bundled to keep signatures short. */
@@ -73,6 +77,9 @@ data class CookingActions(
     val onSaveNote: (text: String, dictated: Boolean) -> Unit = { _, _ -> },
     val onRetryNote: () -> Unit = {},
     val onDiscardFailedNote: () -> Unit = {},
+    val onDecreaseServings: () -> Unit = {},
+    val onIncreaseServings: () -> Unit = {},
+    val onDismissServingsError: () -> Unit = {},
 )
 
 @Composable
@@ -93,6 +100,9 @@ fun CookingScreen(viewModel: CookingViewModel, onNavigateUp: () -> Unit) {
             onSaveNote = viewModel::saveNote,
             onRetryNote = viewModel::retryFailedNote,
             onDiscardFailedNote = viewModel::discardFailedNote,
+            onDecreaseServings = viewModel::decreaseServings,
+            onIncreaseServings = viewModel::increaseServings,
+            onDismissServingsError = viewModel::dismissServingsError,
         ),
     )
 }
@@ -112,6 +122,7 @@ fun KeepScreenOn(enabled: Boolean) {
 fun CookingContent(state: CookingUiState, actions: CookingActions) {
     val snackbarHostState = remember { SnackbarHostState() }
     NoteFailureSnackbar(state.failedNote, snackbarHostState, actions)
+    ServingsFailureSnackbar(state.servingsChangeFailed, snackbarHostState, actions.onDismissServingsError)
     Scaffold(
         topBar = { CookingTopBar(state, actions) },
         bottomBar = { if (state.recipe != null) StepNavigationBar(state, actions) },
@@ -169,7 +180,11 @@ private fun RecipePager(recipe: RecipeDto, state: CookingUiState, actions: Cooki
     HorizontalPager(state = pagerState, modifier = modifier.fillMaxSize()) { page ->
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
             val step = state.stepAt(page)
-            if (step == null) IngredientsPage(recipe) else StepPage(recipe, step)
+            if (step == null) {
+                IngredientsPage(recipe) { ServingsSelector(recipe, state, actions) }
+            } else {
+                StepPage(recipe, step)
+            }
         }
     }
 }
@@ -230,5 +245,15 @@ private fun NoteFailureSnackbar(failedNote: PendingNote?, hostState: SnackbarHos
         if (failedNote == null) return@LaunchedEffect
         val result = hostState.showSnackbar(message, actionLabel = retry, duration = SnackbarDuration.Indefinite)
         if (result == SnackbarResult.ActionPerformed) actions.onRetryNote() else actions.onDiscardFailedNote()
+    }
+}
+
+@Composable
+private fun ServingsFailureSnackbar(failed: Boolean, hostState: SnackbarHostState, onShown: () -> Unit) {
+    val message = stringResource(R.string.servings_change_failed)
+    LaunchedEffect(failed) {
+        if (!failed) return@LaunchedEffect
+        hostState.showSnackbar(message)
+        onShown()
     }
 }

@@ -1,5 +1,6 @@
 package de.tiktak.cookbook.data.api
 
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
@@ -12,6 +13,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 object CookbookApiFactory {
 
     const val API_KEY_HEADER = "X-Api-Key"
+    const val ACCEPT_LANGUAGE_HEADER = "Accept-Language"
     private const val TIMEOUT_SECONDS = 20L
     private val JSON_MEDIA_TYPE = "application/json".toMediaType()
 
@@ -23,6 +25,7 @@ object CookbookApiFactory {
     fun create(serverUrl: String, apiKey: String): CookbookApi {
         val client = OkHttpClient.Builder()
             .addInterceptor(apiKeyInterceptor(apiKey))
+            .addInterceptor(acceptLanguageInterceptor())
             .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .build()
@@ -42,5 +45,11 @@ object CookbookApiFactory {
 
     private fun apiKeyInterceptor(apiKey: String) = Interceptor { chain ->
         chain.proceed(chain.request().newBuilder().header(API_KEY_HEADER, apiKey).build())
+    }
+
+    /** The server formats quantities in step texts for this language; read per request to follow locale changes. */
+    private fun acceptLanguageInterceptor() = Interceptor { chain ->
+        val language = Locale.getDefault().toLanguageTag()
+        chain.proceed(chain.request().newBuilder().header(ACCEPT_LANGUAGE_HEADER, language).build())
     }
 }

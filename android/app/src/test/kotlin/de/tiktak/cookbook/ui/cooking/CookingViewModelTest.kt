@@ -11,6 +11,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import java.io.IOException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,6 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class CookingViewModelTest {
 
     @get:Rule
@@ -142,5 +144,113 @@ class CookingViewModelTest {
 
         coVerify(exactly = 0) { repository.addNote(any(), any(), any(), any()) }
         assertEquals(TestData.FIRST_STEP_ID, viewModel.state.value.noteStepId)
+    }
+
+    @Test
+    fun `starts with the original servings of a scalable recipe`() {
+        givenScalableRecipe()
+
+        val state = viewModel().state.value
+
+        assertEquals(TestData.ORIGINAL_SERVINGS, state.servings)
+        coVerify(exactly = 1) { repository.recipe(TestData.RECIPE_ID, null) }
+    }
+
+    @Test
+    fun `rapid servings changes are debounced into one request and keep the page`() {
+        givenScalableRecipe()
+        val viewModel = viewModel()
+        viewModel.goTo(page = 2)
+
+        repeat(times = 3) { viewModel.increaseServings() }
+        assertEquals(5, viewModel.state.value.servings)
+        scheduler.advanceTimeBy(CookingViewModel.SERVINGS_DEBOUNCE_MILLIS - 1)
+        coVerify(exactly = 0) { repository.recipe(TestData.RECIPE_ID, 5) }
+
+        scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { repository.recipe(TestData.RECIPE_ID, 5) }
+        coVerify(exactly = 0) { repository.recipe(TestData.RECIPE_ID, 3) }
+        coVerify(exactly = 0) { repository.recipe(TestData.RECIPE_ID, 4) }
+        val state = viewModel.state.value
+        assertEquals(5, state.servings)
+        assertEquals(2, state.currentPage)
+        assertEquals(7.5, state.recipe?.ingredients?.first()?.shownQuantity)
+    }
+
+    @Test
+    fun `servings stay within 1 and 100`() {
+        coEvery { repository.recipe(TestData.RECIPE_ID, any()) } answers {
+            TestData.scaledRecipe(secondArg<Int?>() ?: CookingUiState.MIN_SERVINGS)
+        }
+        val viewModel = viewModel()
+        assertFalse(viewModel.state.value.canDecreaseServings)
+
+        viewModel.decreaseServings()
+        scheduler.advanceUntilIdle()
+        assertEquals(CookingUiState.MIN_SERVINGS, viewModel.state.value.servings)
+
+        repeat(times = CookingUiState.MAX_SERVINGS + 5) { viewModel.increaseServings() }
+        scheduler.advanceUntilIdle()
+
+        assertEquals(CookingUiState.MAX_SERVINGS, viewModel.state.value.servings)
+        assertFalse(viewModel.state.value.canIncreaseServings)
+        coVerify(exactly = 1) { repository.recipe(TestData.RECIPE_ID, CookingUiState.MAX_SERVINGS) }
+        coVerify(exactly = 2) { repository.recipe(TestData.RECIPE_ID, any()) }
+    }
+
+    @Test
+    fun `a recipe without display servings cannot be scaled`() {
+        val viewModel = viewModel()
+
+        viewModel.increaseServings()
+        scheduler.advanceUntilIdle()
+
+        assertNull(viewModel.state.value.servings)
+        coVerify(exactly = 1) { repository.recipe(TestData.RECIPE_ID, any()) }
+    }
+
+    @Test
+    fun `notes stay visible when the recipe is reloaded with other servings`() {
+        givenScalableRecipe()
+        val saved = TestData.note(TestData.FIRST_STEP_ID, "Feiner hacken")
+        coEvery { repository.addNote(any(), any(), any(), any()) } returns saved
+        val viewModel = viewModel()
+        viewModel.openNoteSheet(TestData.FIRST_STEP_ID)
+        viewModel.saveNote("Feiner hacken", dictated = false)
+
+        viewModel.increaseServings()
+        scheduler.advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(3, state.recipe?.displayServings)
+        assertEquals(listOf(saved), state.recipe?.steps?.first()?.notes)
+    }
+
+    @Test
+    fun `a failed servings change keeps the recipe and resets the selector`() {
+        givenScalableRecipe()
+        val viewModel = viewModel()
+        coEvery { repository.recipe(TestData.RECIPE_ID, 3) } throws IOException("offline")
+
+        viewModel.increaseServings()
+        scheduler.advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertTrue(state.servingsChangeFailed)
+        assertFalse(state.loadFailed)
+        assertEquals(TestData.ORIGINAL_SERVINGS, state.servings)
+        assertEquals(TestData.scaledRecipe(), state.recipe)
+
+        viewModel.dismissServingsError()
+        assertFalse(viewModel.state.value.servingsChangeFailed)
+    }
+
+    private val scheduler get() = mainDispatcher.dispatcher.scheduler
+
+    private fun givenScalableRecipe() {
+        coEvery { repository.recipe(TestData.RECIPE_ID, any()) } answers {
+            TestData.scaledRecipe(secondArg<Int?>() ?: TestData.ORIGINAL_SERVINGS)
+        }
     }
 }
