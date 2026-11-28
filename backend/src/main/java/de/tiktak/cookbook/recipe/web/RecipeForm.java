@@ -23,6 +23,7 @@ public class RecipeForm {
     private String categories;
     private SourceType sourceType = SourceType.MANUAL;
     private String sourceRef;
+    private String sourceUrl;
     private Long baseRecipeId;
     private List<IngredientRow> ingredients = new ArrayList<>();
     private List<StepRow> steps = new ArrayList<>();
@@ -282,6 +283,14 @@ public class RecipeForm {
 
     public void setSourceRef(String sourceRef) {
         this.sourceRef = sourceRef;
+    }
+
+    public String getSourceUrl() {
+        return sourceUrl;
+    }
+
+    public void setSourceUrl(String sourceUrl) {
+        this.sourceUrl = sourceUrl;
     }
 
     public Long getBaseRecipeId() {

@@ -22,6 +22,7 @@ public record RecipeRequest(
         @Valid NutritionDto nutrition,
         SourceType sourceType,
         @Size(max = RecipeDetails.MAX_SOURCE_REF_LENGTH) String sourceRef,
+        @Size(max = RecipeDetails.MAX_SOURCE_URL_LENGTH) String sourceUrl,
         List<@NotBlank @Size(max = 100) String> categories,
         Long baseRecipeId,
         List<@Valid IngredientRequest> ingredients,

@@ -46,6 +46,7 @@ final class RecipeFormMapper {
                 .collect(Collectors.joining(CATEGORY_SEPARATOR + " ")));
         form.setSourceType(recipe.getSourceType());
         form.setSourceRef(recipe.getSourceRef());
+        form.setSourceUrl(recipe.getSourceUrl());
         form.setBaseRecipeId(recipe.getBaseRecipe().map(Recipe::getId).orElse(null));
         form.setIngredients(new ArrayList<>(recipe.getIngredients().stream()
                 .map(ingredient -> ingredientRow(ingredient, quantities)).toList()));
@@ -65,6 +66,10 @@ final class RecipeFormMapper {
         if (form.getTitle() == null || form.getTitle().isBlank()) {
             errors.rejectValue("title", "validation.required");
         }
+        if (form.getSourceUrl() != null && !form.getSourceUrl().isBlank()
+                && !RecipeDetails.isWebUrl(form.getSourceUrl().strip())) {
+            errors.rejectValue("sourceUrl", "error.recipe.invalidSourceUrl");
+        }
         if (errors.hasErrors()) {
             return Optional.empty();
         }
@@ -74,7 +79,7 @@ final class RecipeFormMapper {
                 .toList();
         RecipeDetails details = new RecipeDetails(form.getTitle(), form.getDescription(), form.getServings(),
                 new Nutrition(form.getKcal(), form.getProteinGrams(), form.getCarbsGrams(), form.getFatGrams()),
-                form.getSourceType(), form.getSourceRef());
+                form.getSourceType(), form.getSourceRef(), form.getSourceUrl());
         return Optional.of(new RecipeCommand(details, new RecipeContent(ingredients, steps),
                 categoryNames(form.getCategories()), form.getBaseRecipeId()));
     }

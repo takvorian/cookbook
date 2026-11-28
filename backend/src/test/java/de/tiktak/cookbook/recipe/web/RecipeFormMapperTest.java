@@ -38,7 +38,7 @@ class RecipeFormMapperTest {
     @Test
     void roundTripsARecipe() {
         Recipe recipe = new Recipe(RecipeKind.STANDARD,
-                new RecipeDetails("Dal", "Lecker", 2, null, null, null), Instant.EPOCH);
+                new RecipeDetails("Dal", "Lecker", 2, null, null, null, null), Instant.EPOCH);
         recipe.replaceContent(new RecipeContent(
                 List.of(new IngredientData(new BigDecimal("1.5"), "TL", "Kurkuma", null)),
                 List.of(new StepData("Anrösten", 2, Set.of(0)))), Instant.EPOCH);

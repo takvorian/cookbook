@@ -14,6 +14,8 @@ Der Nutzer gibt eine Datei (z. B. aus `D:\kdrive\Rezepte`) und bittet um Import:
 1. Datei lesen (PDF über das Read-Werkzeug, Bilder direkt ansehen).
 2. JSON nach `schema/recipe.schema.json` in eine Datei im Scratchpad schreiben:
    - `sourceType` = `PDF` bzw. `SCREENSHOT`, `sourceRef` = Dateiname.
+   - `sourceUrl` = Webseite des Originalrezepts (nicht die Druckansicht): aus Kopf-/Fußzeile des PDFs (`pdftotext`),
+     abgeschnittene oder Druck-URLs (`wprm_print`, `/drucken/`) über die Seite bzw. Websuche auflösen und auf 200 prüfen.
    - Zutaten in der Reihenfolge der Schritte; Mengen als Zahl mit Punkt (½ -> 0.5), Einheit getrennt; Salz immer mit Menge.
    - Schritte in einzelne Handgriffe zerlegen („3 Zwiebeln hacken“, „1 Knoblauchzehe pressen“), je Schritt `ingredientPositions` (0-basiert) setzen, Dauer wenn genannt.
    - **Mise en place** (der Nutzer ist kein Profikoch und braucht fürs Schneiden länger): erst alle Vorbereitungs-Schritte

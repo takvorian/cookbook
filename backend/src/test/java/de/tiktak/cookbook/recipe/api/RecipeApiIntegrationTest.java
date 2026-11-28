@@ -62,6 +62,14 @@ class RecipeApiIntegrationTest extends ApiTestSupport {
         putJson("/api/v1/recipes/" + id, DAL.replace("\"servings\": 2", "\"servings\": 4"))
                 .andExpect(jsonPath("$.servings").value(4));
 
+        putJson("/api/v1/recipes/" + id, DAL.replace("\"servings\": 2",
+                "\"servings\": 2, \"sourceType\": \"PDF\", \"sourceRef\": \"dal.pdf\", "
+                        + "\"sourceUrl\": \"https://shibaskitchen.de/mung-dal/\""))
+                .andExpect(jsonPath("$.sourceRef").value("dal.pdf"))
+                .andExpect(jsonPath("$.sourceUrl").value("https://shibaskitchen.de/mung-dal/"));
+        putJson("/api/v1/recipes/" + id, DAL.replace("\"servings\": 2", "\"servings\": 2, \"sourceUrl\": \"javascript:x\""))
+                .andExpect(status().isBadRequest());
+
         deleteJson("/api/v1/recipes/" + id).andExpect(status().isNoContent());
         getJson("/api/v1/recipes/" + id).andExpect(status().isNotFound());
     }

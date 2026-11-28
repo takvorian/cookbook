@@ -69,6 +69,8 @@ public class Recipe {
 
     private String sourceRef;
 
+    private String sourceUrl;
+
     @ManyToMany
     @JoinTable(name = "recipe_category",
             joinColumns = @JoinColumn(name = "recipe_id"),
@@ -106,6 +108,7 @@ public class Recipe {
         this.nutrition = details.nutrition();
         this.sourceType = details.sourceType();
         this.sourceRef = details.sourceRef();
+        this.sourceUrl = details.sourceUrl();
         this.updatedAt = now;
     }
 
@@ -139,7 +142,7 @@ public class Recipe {
     }
 
     public RecipeDetails details() {
-        return new RecipeDetails(title, description, servings, nutrition, sourceType, sourceRef);
+        return new RecipeDetails(title, description, servings, nutrition, sourceType, sourceRef, sourceUrl);
     }
 
     public RecipeContent content() {
@@ -241,6 +244,10 @@ public class Recipe {
 
     public String getSourceRef() {
         return sourceRef;
+    }
+
+    public String getSourceUrl() {
+        return sourceUrl;
     }
 
     public Set<Category> getCategories() {

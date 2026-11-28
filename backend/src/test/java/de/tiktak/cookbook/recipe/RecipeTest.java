@@ -92,7 +92,7 @@ class RecipeTest {
 
     @Test
     void detailsNormaliseBlankValues() {
-        RecipeDetails details = new RecipeDetails("  Dal  ", " ", null, null, null, "");
+        RecipeDetails details = new RecipeDetails("  Dal  ", " ", null, null, null, "", null);
 
         assertThat(details.title()).isEqualTo("Dal");
         assertThat(details.description()).isNull();
@@ -103,15 +103,29 @@ class RecipeTest {
 
     @Test
     void detailsRejectInvalidValues() {
-        assertThatThrownBy(() -> new RecipeDetails(" ", null, null, null, null, null))
+        assertThatThrownBy(() -> new RecipeDetails(" ", null, null, null, null, null, null))
                 .hasMessage("error.recipe.invalidTitle");
-        assertThatThrownBy(() -> new RecipeDetails("Dal", null, 0, null, null, null))
+        assertThatThrownBy(() -> new RecipeDetails("Dal", null, 0, null, null, null, null))
                 .hasMessage("error.recipe.invalidServings");
+    }
+
+    @Test
+    void detailsAcceptOnlyWebAddressesAsSourceUrl() {
+        RecipeDetails details = new RecipeDetails("Dal", null, null, null, SourceType.PDF, "dal.pdf",
+                " https://shibaskitchen.de/mung-dal/ ");
+
+        assertThat(details.sourceUrl()).isEqualTo("https://shibaskitchen.de/mung-dal/");
+        assertThat(new RecipeDetails("Dal", null, null, null, null, null, " ").sourceUrl()).isNull();
+        for (String invalid : List.of("javascript:alert(1)", "shibaskitchen.de", "https://a b.de",
+                "https://x.de/" + "a".repeat(RecipeDetails.MAX_SOURCE_URL_LENGTH))) {
+            assertThatThrownBy(() -> new RecipeDetails("Dal", null, null, null, null, null, invalid))
+                    .hasMessage("error.recipe.invalidSourceUrl");
+        }
     }
 
     static Recipe recipeWith(RecipeContent content) {
         Recipe recipe = new Recipe(RecipeKind.STANDARD,
-                new RecipeDetails("Dal", null, 2, null, SourceType.MANUAL, null), CREATED);
+                new RecipeDetails("Dal", null, 2, null, SourceType.MANUAL, null, null), CREATED);
         recipe.replaceContent(content, CREATED);
         return recipe;
     }

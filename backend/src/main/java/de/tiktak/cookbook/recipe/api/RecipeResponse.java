@@ -19,6 +19,7 @@ public record RecipeResponse(
         RecipeKind kind,
         SourceType sourceType,
         String sourceRef,
+        String sourceUrl,
         List<String> categories,
         RecipeReference baseRecipe,
         List<RecipeReference> variants,

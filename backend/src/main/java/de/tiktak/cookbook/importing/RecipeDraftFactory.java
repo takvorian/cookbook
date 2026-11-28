@@ -27,7 +27,8 @@ public final class RecipeDraftFactory {
         List<StepData> steps = IngredientMatcher.assign(ingredients, stepTexts);
         Nutrition nutrition = new Nutrition(imported.kcal(), null, null, null);
         RecipeDetails details = new RecipeDetails(imported.title(), imported.description(), imported.servings(),
-                nutrition, sourceType, imported.sourceRef());
+                nutrition, sourceType, imported.sourceRef(),
+                sourceType == SourceType.URL ? imported.sourceRef() : null);
         return new RecipeCommand(details, new RecipeContent(ingredients, steps), imported.categories(), null);
     }
 }

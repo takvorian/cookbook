@@ -25,7 +25,7 @@ public final class RecipeApiMapper {
     public static RecipeCommand toCommand(RecipeRequest request) {
         Nutrition nutrition = Optional.ofNullable(request.nutrition()).map(NutritionDto::toNutrition).orElse(null);
         RecipeDetails details = new RecipeDetails(request.title(), request.description(), request.servings(),
-                nutrition, request.sourceType(), request.sourceRef());
+                nutrition, request.sourceType(), request.sourceRef(), request.sourceUrl());
         List<IngredientData> ingredients = Optional.ofNullable(request.ingredients()).orElse(List.of()).stream()
                 .map(i -> new IngredientData(i.quantity(), i.unit(), i.name(), i.note()))
                 .toList();
@@ -46,6 +46,7 @@ public final class RecipeApiMapper {
                 recipe.getKind(),
                 recipe.getSourceType(),
                 recipe.getSourceRef(),
+                recipe.getSourceUrl(),
                 categoryNames(recipe),
                 recipe.getBaseRecipe().map(RecipeApiMapper::reference).orElse(null),
                 variants.stream().map(RecipeApiMapper::reference).toList(),

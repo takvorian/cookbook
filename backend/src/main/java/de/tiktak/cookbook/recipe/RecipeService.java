@@ -128,6 +128,6 @@ public class RecipeService {
 
     private static RecipeDetails withTitle(RecipeDetails details, String title) {
         return new RecipeDetails(title, details.description(), details.servings(), details.nutrition(),
-                details.sourceType(), details.sourceRef());
+                details.sourceType(), details.sourceRef(), details.sourceUrl());
     }
 }

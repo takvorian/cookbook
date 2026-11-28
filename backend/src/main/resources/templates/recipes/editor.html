@@ -67,6 +67,11 @@
                         <label for="sourceRef" th:text="#{editor.sourceRef}">Source reference</label>
                         <input id="sourceRef" th:field="*{sourceRef}" maxlength="1000">
                     </div>
+                    <div class="field">
+                        <label for="sourceUrl" th:text="#{editor.sourceUrl}">Original recipe (web address)</label>
+                        <input id="sourceUrl" type="url" th:field="*{sourceUrl}" maxlength="1000" placeholder="https://">
+                        <div class="field-error" th:errors="*{sourceUrl}"></div>
+                    </div>
                 </div>
             </section>
 

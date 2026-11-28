@@ -83,7 +83,7 @@ class MariaDbIntegrationTest {
         RecipeContent content = new RecipeContent(
                 List.of(new IngredientData(null, null, "Linsen", null)),
                 steps.stream().map(text -> new StepData(text, null, Set.of(0))).toList());
-        RecipeCommand recipe = new RecipeCommand(new RecipeDetails("Dal", null, 2, null, null, null),
+        RecipeCommand recipe = new RecipeCommand(new RecipeDetails("Dal", null, 2, null, null, null, null),
                 content, List.of(), null);
         return plans.save(new MealPlanCommand(WEEK_START, WEEK_START.plusDays(6), "v1",
                 List.of(new MealPlanCommand.Entry(MONDAY_DINNER, 2, recipe, null))));

@@ -153,7 +153,7 @@ class WebIntegrationTest {
                         new IngredientData(new java.math.BigDecimal("3"), null, "Zwiebeln", null)),
                 List.of(new StepData("Zwiebeln hacken", null, java.util.Set.of(1))));
         return recipes.create(RecipeKind.STANDARD, new RecipeCommand(
-                new RecipeDetails("Testdal", null, 2, null, null, null), content, List.of("Indisch"), null));
+                new RecipeDetails("Testdal", null, 2, null, null, null, null), content, List.of("Indisch"), null));
     }
 
     private static MockHttpServletRequestBuilder asUser(MockHttpServletRequestBuilder request) {

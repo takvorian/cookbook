@@ -21,6 +21,7 @@
     },
     "sourceType": { "enum": ["MANUAL", "URL", "PDF", "SCREENSHOT", "TEXT", "MEAL_PLAN"] },
     "sourceRef": { "type": ["string", "null"], "maxLength": 1000, "description": "URL or file name" },
+    "sourceUrl": { "type": ["string", "null"], "maxLength": 1000, "pattern": "^https?://[^\\s]+$", "description": "Web page of the original recipe (not a print view)" },
     "categories": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 100 } },
     "baseRecipeId": { "type": ["integer", "null"], "description": "Id of the recipe this one is a variant of" },
     "ingredients": {

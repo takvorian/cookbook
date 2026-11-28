@@ -33,6 +33,7 @@ class ImportApiIntegrationTest extends ApiTestSupport {
 
         JsonNode recipe = read(getJson("/api/v1/recipes/" + summary.at("/id").asLong()));
         assertThat(recipe.at("/sourceType").asString()).isEqualTo("URL");
+        assertThat(recipe.at("/sourceUrl").asString()).isEqualTo("https://www.chefkoch.de/rezepte/123/linsen-dal.html");
         assertThat(recipe.at("/servings").asInt()).isEqualTo(4);
     }
 

@@ -122,7 +122,7 @@ public class MealPlanService {
     private static RecipeCommand asMealPlanRecipe(RecipeCommand command) {
         RecipeDetails details = command.details();
         RecipeDetails planDetails = new RecipeDetails(details.title(), details.description(), details.servings(),
-                details.nutrition(), SourceType.MEAL_PLAN, details.sourceRef());
+                details.nutrition(), SourceType.MEAL_PLAN, details.sourceRef(), details.sourceUrl());
         return new RecipeCommand(planDetails, command.content(), command.categoryNames(), command.baseRecipeId());
     }
 

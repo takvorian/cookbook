@@ -34,11 +34,13 @@
         <span th:text="#{recipe.variantOf}">Variant of</span>
         <a th:href="@{/recipes/{id}(id=${recipe.baseRecipe.get().id})}" th:text="${recipe.baseRecipe.get().title}">Base</a>
     </p>
-    <p class="muted" th:if="${recipe.sourceRef != null}">
+    <p class="muted" th:if="${recipe.sourceUrl != null}">
+        <span th:text="#{recipe.sourceUrl}">Original recipe</span>:
+        <a th:href="${recipe.sourceUrl}" th:text="${recipe.sourceUrl}" rel="noopener noreferrer" target="_blank">URL</a>
+    </p>
+    <p class="muted" th:if="${recipe.sourceRef != null and recipe.sourceRef != recipe.sourceUrl}">
         <span th:text="#{'sourceType.' + ${recipe.sourceType.name()}}">Source</span>:
-        <a th:if="${#strings.startsWith(recipe.sourceRef, 'http')}" th:href="${recipe.sourceRef}"
-           th:text="${recipe.sourceRef}" rel="noopener noreferrer" target="_blank">URL</a>
-        <span th:unless="${#strings.startsWith(recipe.sourceRef, 'http')}" th:text="${recipe.sourceRef}">File</span>
+        <span th:text="${recipe.sourceRef}">File</span>
     </p>
 
     <section class="card">
