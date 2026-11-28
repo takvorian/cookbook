@@ -16,6 +16,11 @@ Der Nutzer gibt eine Datei (z. B. aus `D:\kdrive\Rezepte`) und bittet um Import:
    - `sourceType` = `PDF` bzw. `SCREENSHOT`, `sourceRef` = Dateiname.
    - Zutaten in der Reihenfolge der Schritte; Mengen als Zahl mit Punkt (½ -> 0.5), Einheit getrennt; Salz immer mit Menge.
    - Schritte in einzelne Handgriffe zerlegen („3 Zwiebeln hacken“, „1 Knoblauchzehe pressen“), je Schritt `ingredientPositions` (0-basiert) setzen, Dauer wenn genannt.
+   - **Mise en place** (der Nutzer ist kein Profikoch und braucht fürs Schneiden länger): erst alle Vorbereitungs-Schritte
+     mit Präfix „Vorbereiten:“ (schneiden, schälen, Paste stampfen, Gewürze, die gleichzeitig in den Topf kommen, gemeinsam
+     in ein Schälchen, Dosen öffnen, Dips anrühren), danach die Koch-Schritte. Kein Schritt verlangt Schneiden, während
+     schon Öl oder Zwiebeln auf dem Herd sind. Ausnahme: was von allein läuft (Reiskocher, Schnellkochtopf, Eier kochen),
+     darf früh starten. Eine Zutat darf in Vorbereitungs- und Koch-Schritt referenziert werden.
    - Passende Kategorien vergeben (vorhandene zuerst: `GET /api/v1/categories`).
 3. Senden: `powershell -File D:\claude\kochbuch\scripts\cookbook.ps1 -Recipe <datei.json>`.
 4. Ergebnis (Titel, id) melden; Webinterface zeigt es unter `/recipes/<id>`.
@@ -23,4 +28,4 @@ Der Nutzer gibt eine Datei (z. B. aus `D:\kdrive\Rezepte`) und bittet um Import:
 Varianten eines vorhandenen Rezepts: `baseRecipeId` setzen.
 
 ## Konfiguration für Skripte
-`git config --global cookbook.url http://<server>:8081` und `git config --global cookbook.apikey <key>`.
+`git config --global cookbook.url http://loki.fritz.box:8888` (extern `https://cookbook.tiktak.de`) und `git config --global cookbook.apikey <key>`.
