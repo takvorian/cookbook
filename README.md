@@ -1,54 +1,56 @@
-# Kochbuch (Cookbook)
+# Cookbook
 
-Rezepte-App mit Webinterface, REST-API und Android-App für das Kochen Schritt für Schritt.
+**English** · [Deutsch](README.de.md)
 
-| Teil | Technik |
+Recipe app with a web interface, a REST API and an Android app for cooking step by step.
+
+| Part | Technology |
 |---|---|
 | `backend/` | Spring Boot 4.2, Java 25, Thymeleaf + htmx, Spring Security, Flyway, MariaDB |
-| `android/` | Kotlin, Jetpack Compose, Retrofit, DataStore – App-ID `de.tiktak.cookbook` |
-| `deploy/` | Compose-Datei für openmediavault (`cookbook-app`, `cookbook-db`, `cookbook-backup`) |
-| `scripts/cookbook.ps1` | Rezepte und Wochenpläne per REST senden (Claude Code, Wochenplan-Ablauf) |
-| `schema/` | JSON-Schemas für Rezept und Wochenplan |
+| `android/` | Kotlin, Jetpack Compose, Retrofit, DataStore – app ID `de.tiktak.cookbook` |
+| `deploy/` | Compose file for openmediavault (`cookbook-app`, `cookbook-db`, `cookbook-backup`) |
+| `scripts/cookbook.ps1` | Sends recipes and weekly meal plans via REST (Claude Code, meal plan workflow) |
+| `schema/` | JSON schemas for recipe and meal plan |
 
-## Funktionen
-- Rezepte anlegen, bearbeiten, kategorisieren; Zutaten und einzelne Schritte, Zutaten je Schritt.
-- Import: Webseiten mit schema.org-Daten (z. B. Chefkoch), eingefügter Text; PDF/Screenshot über Claude Code (siehe `CLAUDE.md`).
-- Varianten: „Variante ableiten“ kopiert ein Rezept mit Verweis auf das Basisrezept; die Detailseite zeigt die Zutatenunterschiede.
-- Wochenpläne: `PUT /api/v1/meal-plans/{weekStart}` legt die Plan-Rezepte getrennt von der Sammlung an (idempotent, Notizen bleiben erhalten). „In Rezeptsammlung übernehmen“ kopiert ein Plan-Rezept.
-- Notizen je Schritt aus der App (getippt oder diktiert), im Webinterface sichtbar.
-- Deutsch und Englisch (Browser-Sprache, Umschalter DE/EN).
+## Features
+- Create, edit and categorise recipes; ingredients and single steps, ingredients per step.
+- Import: web pages with schema.org data (e.g. Chefkoch), pasted text; PDF/screenshot via Claude Code (see `CLAUDE.md`).
+- Variants: "Derive variant" copies a recipe and keeps a reference to its base recipe; the detail page shows the ingredient differences.
+- Meal plans: `PUT /api/v1/meal-plans/{weekStart}` stores the plan's recipes separately from the collection (idempotent, notes are kept). "Add to collection" copies a meal plan recipe.
+- Notes per step from the app (typed or dictated), visible in the web interface.
+- German and English (browser language, DE/EN switch).
 
-## REST-API
-Basis `/api/v1`, Header `X-Api-Key`. Dokumentation nach Anmeldung unter `/swagger-ui`.
-Fehler kommen als RFC-9457-Problem in der Sprache von `Accept-Language`.
+## REST API
+Base path `/api/v1`, header `X-Api-Key`. Documentation after login at `/swagger-ui`.
+Errors are RFC 9457 problem details in the language of `Accept-Language`.
 
-## Lokal entwickeln
+## Local development
 ```powershell
 $env:JAVA_HOME = 'D:\tools\Java\Bellsoft Liberica\jdk-25.0.5.1-full'
-backend\gradlew -p backend test          # H2; der MariaDB-Test läuft nur mit Docker (CI)
+backend\gradlew -p backend test          # H2; the MariaDB test needs Docker (always runs in CI)
 $env:JAVA_HOME = 'D:\tools\Java\Bellsoft Liberica\jdk-21.0.13.1-full'
 android\gradlew -p android testReleaseUnitTest lintRelease assembleRelease
 ```
-Starten mit Profil `dev` (Port 18080, Login `admin`/`dev`, API-Key `dev-api-key`) braucht eine MariaDB
+Running with profile `dev` (port 18080, login `admin`/`dev`, API key `dev-api-key`) needs a MariaDB
 (`COOKBOOK_DB_HOST`, `COOKBOOK_DB_PASSWORD`).
 
 ## Deployment (openmediavault)
-1. Push auf `main` → GitHub Actions testet, baut das APK, bettet es ins Backend ein und schiebt das Image nach `ghcr.io/takvorian/cookbook`.
-2. Einmalig auf dem Server: `docker login ghcr.io` mit einem Token, das nur `read:packages` darf.
-3. `deploy/docker-compose.yml` unter „Dienste → Compose → Dateien“ einfügen, Variablen aus `deploy/.env.example` ins Feld „Environment“.
-4. Updates: in OMV „Pull“ und neu starten.
+1. Push to `main` → GitHub Actions tests, builds the APK, embeds it into the backend and pushes the image to `ghcr.io/takvorian/cookbook`.
+2. Once on the server (only if the image is private): `docker login ghcr.io` with a token limited to `read:packages`.
+3. Paste `deploy/docker-compose.yml` into "Services → Compose → Files" and the variables from `deploy/.env.example` into the "Environment" field.
+4. Updates: "Pull" in OMV and restart.
 
-Passwort-Hash erzeugen (einmalig, z. B. mit Docker auf dem Server):
+Create the password hash (once, e.g. with Docker on the server):
 ```sh
-docker run --rm httpd:alpine htpasswd -nbBC 10 x 'MEIN-PASSWORT' | cut -d: -f2
+docker run --rm httpd:alpine htpasswd -nbBC 10 x 'MY-PASSWORD' | cut -d: -f2
 ```
-Ergebnis als `{bcrypt}<hash>` eintragen (`$` in OMV als `$$`).
+Enter the result as `{bcrypt}<hash>` (write `$` as `$$` in OMV).
 
-## Android-App
-- Download über das Webinterface (`/android`). Einstellungen: Server-Adresse und API-Key.
-- Signiert mit einem festen Schlüssel. Das Repo ist öffentlich, deshalb liegt der Keystore **nicht** im Repo:
-  - lokal: `android/app/cookbook.jks` + `android/keystore.properties` (beide in `.gitignore`; sicher aufbewahren, z. B. im Passwortmanager),
-  - CI: Secrets `COOKBOOK_KEYSTORE_BASE64` (Keystore als Base64) und `COOKBOOK_KEYSTORE_PASSWORD`.
-  Ohne Schlüssel entsteht ein unsigniertes Release-APK. Geht der Keystore verloren, lässt sich die App nicht mehr als Update installieren.
-- Paketname `de.tiktak.cookbook` in der Android-Entwicklerverifizierung registrieren, SHA-256 des Zertifikats:
+## Android app
+- Download from the web interface (`/android`). Settings: server address and API key.
+- Signed with a fixed key. The repository is public, so the keystore is **not** part of it:
+  - locally: `android/app/cookbook.jks` + `android/keystore.properties` (both git-ignored; keep them safe, e.g. in a password manager),
+  - CI: secrets `COOKBOOK_KEYSTORE_BASE64` (keystore as Base64) and `COOKBOOK_KEYSTORE_PASSWORD`.
+  Without the key the release APK stays unsigned. If the keystore is lost, new builds can no longer be installed as updates.
+- Register the package name `de.tiktak.cookbook` in the Android developer verification with the certificate's SHA-256:
   `99:72:AC:F2:33:19:D4:2D:9F:57:E4:C2:19:6D:B3:7E:F7:13:F6:0A:2C:5B:D5:4A:BA:50:20:C2:EC:AC:A9:41`
