@@ -5,7 +5,10 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import jakarta.persistence.EntityManager;
+
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import de.tiktak.cookbook.ApiTestSupport;
 import tools.jackson.databind.JsonNode;
@@ -38,6 +41,9 @@ class MealPlanApiIntegrationTest extends ApiTestSupport {
               ]
             }
             """;
+
+    @Autowired
+    private EntityManager entityManager;
 
     @Test
     void savesAWeeklyPlanWithLeftovers() throws Exception {
@@ -85,6 +91,22 @@ class MealPlanApiIntegrationTest extends ApiTestSupport {
     }
 
     @Test
+    void savingAgainUpdatesTheDetailsOfRecipesLoadedAsProxies() throws Exception {
+        long dalId = read(putJson(PLAN_PATH, PLAN)).at("/entries/1/recipeId").asLong();
+        startNewPersistenceContext();
+
+        putJson(PLAN_PATH, PLAN.replace("\"title\": \"Mung Dal mit Kartoffeln, Spinat und Ei\",\n      \"servings\": 2",
+                "\"title\": \"Mung Dal mit Spinat\", \"description\": \"Mild\",\n      \"servings\": 3"))
+                .andExpect(status().isOk());
+        startNewPersistenceContext();
+
+        getJson("/api/v1/recipes/" + dalId)
+                .andExpect(jsonPath("$.title").value("Mung Dal mit Spinat"))
+                .andExpect(jsonPath("$.description").value("Mild"))
+                .andExpect(jsonPath("$.servings").value(3));
+    }
+
+    @Test
     void deletesRecipesOfMealsThatWereRemoved() throws Exception {
         JsonNode first = read(putJson(PLAN_PATH, PLAN));
         long pizzaId = first.at("/entries/0/recipeId").asLong();
@@ -127,5 +149,11 @@ class MealPlanApiIntegrationTest extends ApiTestSupport {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.kind").value("STANDARD"));
         getJson("/api/v1/recipes").andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    /** Requests share the test transaction; without this they would reuse the already loaded entities. */
+    private void startNewPersistenceContext() {
+        entityManager.flush();
+        entityManager.clear();
     }
 }

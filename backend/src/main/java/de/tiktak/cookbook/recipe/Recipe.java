@@ -98,10 +98,15 @@ public class Recipe {
     public Recipe(RecipeKind kind, RecipeDetails details, Instant now) {
         this.kind = kind;
         this.createdAt = now;
-        updateDetails(details, now);
+        assignDetails(details, now);
     }
 
-    public final void updateDetails(RecipeDetails details, Instant now) {
+    /** Must not be final: Hibernate proxies cannot intercept final methods, so the changes would be lost. */
+    public void updateDetails(RecipeDetails details, Instant now) {
+        assignDetails(details, now);
+    }
+
+    private void assignDetails(RecipeDetails details, Instant now) {
         this.title = details.title();
         this.description = details.description();
         this.servings = details.servings();
