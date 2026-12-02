@@ -1,10 +1,14 @@
 package de.tiktak.cookbook.testing
 
+import de.tiktak.cookbook.data.api.BookingDto
+import de.tiktak.cookbook.data.api.CookingResultDto
 import de.tiktak.cookbook.data.api.IngredientDto
+import de.tiktak.cookbook.data.api.IngredientStockDto
 import de.tiktak.cookbook.data.api.InputMethod
 import de.tiktak.cookbook.data.api.NoteDto
 import de.tiktak.cookbook.data.api.RecipeDto
 import de.tiktak.cookbook.data.api.StepDto
+import de.tiktak.cookbook.data.api.StockStatus
 
 object TestData {
 
@@ -45,4 +49,23 @@ object TestData {
 
     private fun formatted(quantity: Double): String =
         if (quantity % 1.0 == 0.0) quantity.toInt().toString() else quantity.toString()
+
+    const val COOKING_LOG_ID = 55L
+
+    /** Stock of the first ingredient (3 Zwiebeln) in Grocy. */
+    val onionStock = IngredientStockDto(
+        position = 0,
+        name = "Zwiebeln",
+        status = StockStatus.ENOUGH,
+        productName = "Zwiebeln",
+        needed = 240.0,
+        inStock = 500.0,
+        unit = "g",
+    )
+
+    fun cookingResult(shortages: List<BookingDto> = emptyList()) = CookingResultDto(
+        logId = COOKING_LOG_ID,
+        consumed = listOf(BookingDto("Zwiebeln", 240.0, "g"), BookingDto("Knoblauch", 1.0, "Zehe")),
+        shortages = shortages,
+    )
 }

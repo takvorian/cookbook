@@ -20,6 +20,7 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule domainDoesNotKnowTheDeliveryLayer = noClasses()
             .that().resideInAnyPackage("de.tiktak.cookbook.recipe", "de.tiktak.cookbook.mealplan",
-                    "de.tiktak.cookbook.note", "de.tiktak.cookbook.category", "de.tiktak.cookbook.importing")
-            .should().dependOnClassesThat().resideInAnyPackage("..api..", "..web..");
+                    "de.tiktak.cookbook.note", "de.tiktak.cookbook.category", "de.tiktak.cookbook.importing",
+                    "de.tiktak.cookbook.pantry")
+            .should().dependOnClassesThat().resideInAnyPackage("de.tiktak.cookbook..api..", "de.tiktak.cookbook..web..");
 }

@@ -10,6 +10,7 @@ Rezepte-App mit Webinterface, REST-API und Android-App für das Kochen Schritt f
 | `android/` | Kotlin, Jetpack Compose, Retrofit, DataStore – App-ID `de.tiktak.cookbook` |
 | `deploy/` | Compose-Datei für openmediavault (`cookbook-app`, `cookbook-db`, `cookbook-backup`) |
 | `scripts/cookbook.ps1` | Rezepte und Wochenpläne per REST senden (Claude Code, Wochenplan-Ablauf) |
+| `scripts/grocy.ps1` | Vorrat in Grocy: Stammdaten, Einkäufe, Inventur, Bestand, Einkaufsliste (Claude Code) |
 | `schema/` | JSON-Schemas für Rezept und Wochenplan |
 
 ## Funktionen
@@ -18,6 +19,10 @@ Rezepte-App mit Webinterface, REST-API und Android-App für das Kochen Schritt f
 - Varianten: „Variante ableiten“ kopiert ein Rezept mit Verweis auf das Basisrezept; die Detailseite zeigt die Zutatenunterschiede.
 - Wochenpläne: `PUT /api/v1/meal-plans/{weekStart}` legt die Plan-Rezepte getrennt von der Sammlung an (idempotent, Notizen bleiben erhalten). „In Rezeptsammlung übernehmen“ kopiert ein Plan-Rezept.
 - Notizen je Schritt aus der App (getippt oder diktiert), im Webinterface sichtbar.
+- Portionenumrechnung: in Schritttexten markierte Mengen (`{{200 g}}`) werden mit den Zutaten umgerechnet.
+- Vorrat (optional, [Grocy](https://grocy.info)): Bestand je Zutat auf der Rezeptseite, „Gekocht“ bucht die Zutaten
+  für die gewählten Portionen ab (rückgängig machbar), Wochenpläne füllen die Grocy-Einkaufsliste. Zutatennamen werden
+  unter „Vorrat“ Grocy-Produkten zugeordnet; gleichnamige ordnen sich selbst zu, Grundzutaten lassen sich als „nicht geführt“ markieren.
 - Deutsch und Englisch (Browser-Sprache, Umschalter DE/EN).
 
 ## REST-API
@@ -39,6 +44,9 @@ Starten mit Profil `dev` (Port 18080, Login `admin`/`dev`, API-Key `dev-api-key`
 2. Einmalig auf dem Server (nur wenn das Image privat ist): `docker login ghcr.io` mit einem Token, das nur `read:packages` darf.
 3. `deploy/docker-compose.yml` unter „Dienste → Compose → Dateien“ einfügen, Variablen aus `deploy/.env.example` ins Feld „Environment“.
 4. Updates: in OMV „Pull“ und neu starten.
+
+Vorrat (optional): `deploy/grocy/docker-compose.yml` als eigenen Stack einfügen, mit `admin`/`admin` anmelden, Passwort
+ändern, API-Key anlegen und beim Kochbuch `GROCY_URL` (Adresse aus Sicht von `cookbook-app`) und `GROCY_API_KEY` setzen.
 
 Passwort-Hash erzeugen (einmalig, z. B. mit Docker auf dem Server):
 ```sh

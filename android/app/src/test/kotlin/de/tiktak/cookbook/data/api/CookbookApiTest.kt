@@ -1,5 +1,6 @@
 package de.tiktak.cookbook.data.api
 
+import de.tiktak.cookbook.data.CookOutcome
 import de.tiktak.cookbook.data.RemoteRecipeRepository
 import de.tiktak.cookbook.data.settings.Settings
 import de.tiktak.cookbook.testing.FakeSettingsRepository
@@ -123,6 +124,73 @@ class CookbookApiTest {
         assertEquals("/api/v1/recipes/7/steps/11/notes", request.path)
         assertEquals("""{"text":"Feiner","inputMethod":"TYPED"}""", request.body.readUtf8())
         assertEquals(5L, note.id)
+    }
+
+    @Test
+    fun `reads the stock per ingredient for the chosen servings`() = runTest {
+        server.enqueue(
+            json(
+                """[{"position":0,"name":"Zwiebeln","status":"LOW","productName":"Zwiebeln",
+                    "needed":240,"inStock":80,"unit":"g"},
+                   {"position":1,"name":"Salz","status":"UNTRACKED"}]""",
+            ),
+        )
+
+        val stock = repository.availability(recipeId = 7, servings = 4)!!
+
+        assertEquals("/api/v1/recipes/7/availability?servings=4", server.takeRequest().path)
+        assertEquals(StockStatus.LOW, stock[0].status)
+        assertEquals(80.0, stock[0].inStock!!, DELTA)
+        assertEquals(StockStatus.UNTRACKED, stock[1].status)
+        assertNull(stock[1].unit)
+    }
+
+    @Test
+    fun `stock is null without a pantry on the server`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(HttpURLConnection.HTTP_NOT_FOUND))
+
+        assertNull(repository.availability(recipeId = 7, servings = null))
+    }
+
+    @Test
+    fun `books a recipe as cooked`() = runTest {
+        server.enqueue(
+            json(
+                """{"logId":3,"consumed":[{"productName":"Zwiebeln","amount":240,"unit":"g"}],
+                    "shortages":[{"productName":"Möhren","amount":70,"unit":"g"}],
+                    "unmapped":["Kurkuma"],"unconvertible":[]}""",
+            ),
+        )
+
+        val outcome = repository.cook(recipeId = 7, servings = 4, force = true)
+
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/v1/recipes/7/cooked", request.path)
+        val body = request.body.readUtf8()
+        assertTrue(body, body.contains("\"servings\":4") && body.contains("\"force\":true"))
+        val result = (outcome as CookOutcome.Booked).result
+        assertEquals(3L, result.logId)
+        assertEquals("Möhren", result.shortages.single().productName)
+        assertEquals(listOf("Kurkuma"), result.unmapped)
+    }
+
+    @Test
+    fun `a conflict means the recipe was cooked a short while ago`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(HttpURLConnection.HTTP_CONFLICT))
+
+        assertEquals(CookOutcome.RecentlyCooked, repository.cook(recipeId = 7, servings = null, force = false))
+    }
+
+    @Test
+    fun `undoes a booking`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(HttpURLConnection.HTTP_NO_CONTENT))
+
+        repository.undoCooking(logId = 3)
+
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/v1/cooking-log/3/undo", request.path)
     }
 
     @Test

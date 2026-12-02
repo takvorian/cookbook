@@ -68,4 +68,19 @@
         <item quantity="one">%d Minute</item>
         <item quantity="other">%d Minuten</item>
     </plurals>
+    <string name="action_cooked">Gekocht – Bestand abbuchen</string>
+    <string name="cooked_hint">Bucht die Zutaten für die gewählten Portionen aus dem Vorrat ab.</string>
+    <string name="action_undo">Rückgängig</string>
+    <string name="action_book_again">Trotzdem buchen</string>
+    <string name="cooked_recently">Wurde vor Kurzem schon als gekocht gebucht.</string>
+    <string name="cooked_undone">Buchung rückgängig gemacht.</string>
+    <string name="cooked_failed">Der Vorrat konnte nicht aktualisiert werden.</string>
+    <string name="cooked_shortages">Zu wenig vorrätig: %1$s.</string>
+    <string name="stock_enough">Vorrätig: %1$s %2$s</string>
+    <string name="stock_low">Nur %1$s %2$s vorrätig</string>
+    <string name="stock_missing">Nicht vorrätig</string>
+    <plurals name="cooked_consumed">
+        <item quantity="one">%d Zutat aus dem Vorrat abgebucht.</item>
+        <item quantity="other">%d Zutaten aus dem Vorrat abgebucht.</item>
+    </plurals>
 </resources>

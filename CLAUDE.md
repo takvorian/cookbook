@@ -36,5 +36,24 @@ Der Nutzer gibt eine Datei (z. B. aus `D:\kdrive\Rezepte`) und bittet um Import:
 
 Varianten eines vorhandenen Rezepts: `baseRecipeId` setzen.
 
+## Vorrat pflegen (Grocy)
+Grocy führt den Bestand, nur **Hauptzutaten** (Gemüse, Obst, Fleisch/Fisch, Milchprodukte, Eier, Hülsenfrüchte, Nudeln,
+Reis, Mehl, Dosen). Salz, Gewürze, Öl, Essig, Brühe-Pulver werden nicht geführt (im Kochbuch unter „Vorrat“ als
+„nicht geführt“ markieren: `PUT /api/v1/pantry/mappings` mit `{"ingredientName": "Salz", "tracked": false}`).
+Skript: `powershell -File D:\claude\kochbuch\scripts\grocy.ps1` (Hilfe im Kopf des Skripts).
+- **Einkauf** („habe 1 kg Möhren gekauft“, Foto vom Kassenbon): Posten den Grocy-Produkten zuordnen (`-Products`),
+  Hauptzutaten als JSON-Liste `[{"product", "amount", "unit", "bestBefore"}]` ins Scratchpad schreiben und mit
+  `-Purchase <datei>` buchen. Mengen in Einheiten, die Grocy umrechnen kann (kg → g, Stück → g); Packungsgrößen
+  vom Bon übernehmen (z. B. 500 g Nudeln). Nicht geführte Posten weglassen und kurz nennen.
+  Unbekannte Hauptzutat: nach Rückfrage über `-Setup` anlegen (Einheit, Lagerort, Umrechnung Stück → g).
+- **Inventur** („im Kühlschrank sind noch 3 Möhren“): `-Inventory <datei>` setzt den Ist-Bestand.
+- **Bestand/Einkaufsliste** anzeigen: `-Stock`, `-ShoppingList`.
+- Neue Produkte: Lager-Einheit `g` (bzw. `ml`, `Stück` für Eier/Dosen, `Zehe` für Knoblauch) und Umrechnung für die
+  Einheiten der Rezepte (z. B. Zwiebel 1 Stück = 80 g, Möhre 1 Stück = 70 g, Dose Tomaten 1 Dose = 400 g). Produktname
+  wie in den Rezepten (Plural, z. B. „Zwiebeln“), dann ordnet das Kochbuch gleichnamige Zutaten selbst zu; andere
+  Schreibweisen per `PUT /api/v1/pantry/mappings` mit `productId` verknüpfen. Offene Namen: `GET /api/v1/pantry/mappings`.
+- Ergebnis knapp melden (gebucht, nicht zugeordnet, Rückfragen).
+
 ## Konfiguration für Skripte
 `git config --global cookbook.url http://loki.fritz.box:8888` (extern `https://cookbook.tiktak.de`) und `git config --global cookbook.apikey <key>`.
+Grocy: `git config --global grocy.url <url>` und `git config --global grocy.apikey <key>`.

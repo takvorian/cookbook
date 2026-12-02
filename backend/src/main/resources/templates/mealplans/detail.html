@@ -23,6 +23,17 @@
         </div>
     </section>
 
+    <section class="card" th:if="${@pantryService.enabled()}">
+        <h2 th:text="#{pantry.shoppingList.title}">Shopping list</h2>
+        <p class="muted" th:text="#{pantry.shoppingList.intro}">Puts what is missing on the Grocy shopping list.</p>
+        <form method="post" th:action="@{/meal-plans/{start}/shopping-list(start=${plan.weekStart})}"
+              th:hx-post="@{/meal-plans/{start}/shopping-list(start=${plan.weekStart})}"
+              hx-target="#shopping-result" hx-swap="innerHTML">
+            <button type="submit" th:text="#{pantry.shoppingList.create}">Create shopping list</button>
+        </form>
+        <div id="shopping-result" aria-live="polite"></div>
+    </section>
+
     <form th:action="@{/meal-plans/{start}/delete(start=${plan.weekStart})}" method="post"
           th:attr="onsubmit=|return confirm('#{mealPlans.deleteConfirm}')|">
         <button type="submit" class="danger" th:text="#{mealPlans.delete}">Delete plan</button>

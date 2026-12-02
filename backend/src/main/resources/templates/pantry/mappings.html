@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/layout :: head(#{pantry.mappings.title})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('pantry')}"></header>
+<main>
+    <h1 th:text="#{pantry.mappings.title}">Pantry links</h1>
+    <p class="subtitle" th:text="#{pantry.mappings.intro}">Link ingredient names to Grocy products.</p>
+
+    <div class="toolbar">
+        <a class="button secondary" th:if="${all}" th:href="@{/pantry}"
+           th:text="#{pantry.mappings.showOpen(${openCount})}">Only open</a>
+        <a class="button secondary" th:unless="${all}" th:href="@{/pantry(all=true)}"
+           th:text="#{pantry.mappings.showAll}">Show all</a>
+    </div>
+
+    <p class="muted" th:if="${#lists.isEmpty(mappings)}" th:text="#{pantry.mappings.noneOpen}">All linked.</p>
+    <table class="mappings" th:unless="${#lists.isEmpty(mappings)}">
+        <thead><tr>
+            <th th:text="#{recipe.ingredient}">Ingredient</th>
+            <th th:text="#{pantry.mappings.uses}">Uses</th>
+            <th th:text="#{pantry.mappings.link}">Link</th>
+        </tr></thead>
+        <tbody>
+        <tr th:each="m : ${mappings}">
+            <td th:text="${m.name()}">Zwiebeln</td>
+            <td th:text="${m.uses()}">3</td>
+            <td>
+                <form class="inline" method="post" th:action="@{/pantry/mappings}">
+                    <input type="hidden" name="name" th:value="${m.name()}">
+                    <input type="hidden" name="all" th:value="${all}">
+                    <select name="choice" th:attr="aria-label=#{pantry.mappings.link}" onchange="this.form.requestSubmit()">
+                        <option value="" disabled th:selected="${m.state().name() == 'OPEN'}"
+                                th:text="#{pantry.mappings.choose}">Choose …</option>
+                        <option value="untracked" th:selected="${m.state().name() == 'UNTRACKED'}"
+                                th:text="#{pantry.mappings.untracked}">Not kept in stock</option>
+                        <option value="auto" th:if="${m.state().name() == 'MAPPED' or m.state().name() == 'SAME_NAME'}"
+                                th:selected="${m.state().name() == 'SAME_NAME'}"
+                                th:text="#{pantry.mappings.automatic}">Same name</option>
+                        <option th:each="p : ${products}" th:value="${p.id()}" th:text="${p.name()}"
+                                th:selected="${m.state().name() == 'MAPPED' and m.productId() == p.id()}">Product</option>
+                    </select>
+                    <noscript><button type="submit" th:text="#{editor.save}">Save</button></noscript>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

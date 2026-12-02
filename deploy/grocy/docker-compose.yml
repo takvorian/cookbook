@@ -1,0 +1,19 @@
+# Grocy (pantry) on openmediavault: paste into "Services > Compose > Files" as its own stack.
+# First login: admin / admin -> change the password, then create an API key under
+# "Settings > Manage API keys" and set GROCY_URL / GROCY_API_KEY for cookbook-app.
+services:
+  grocy:
+    image: lscr.io/linuxserver/grocy:latest
+    container_name: grocy
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-100}
+      TZ: Europe/Berlin
+    ports:
+      - "${GROCY_PORT:-9283}:80"
+    volumes:
+      - grocy-config:/config
+
+volumes:
+  grocy-config:

@@ -35,6 +35,9 @@ services:
       COOKBOOK_API_KEY: ${COOKBOOK_API_KEY:?set COOKBOOK_API_KEY}
       COOKBOOK_WEB_USER: ${COOKBOOK_WEB_USER:-admin}
       COOKBOOK_WEB_PASSWORD_HASH: ${COOKBOOK_WEB_PASSWORD_HASH:?set COOKBOOK_WEB_PASSWORD_HASH}
+      # Optional pantry: Grocy address as seen from this container and its API key.
+      GROCY_URL: ${GROCY_URL:-}
+      GROCY_API_KEY: ${GROCY_API_KEY:-}
 
   # Nightly dump at 03:00 into the volume cookbook-backup; dumps older than 14 days are removed.
   cookbook-backup:

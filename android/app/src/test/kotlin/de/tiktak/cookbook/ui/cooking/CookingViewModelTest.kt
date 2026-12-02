@@ -1,6 +1,7 @@
 package de.tiktak.cookbook.ui.cooking
 
 import app.cash.turbine.test
+import de.tiktak.cookbook.data.CookOutcome
 import de.tiktak.cookbook.data.RecipeRepository
 import de.tiktak.cookbook.data.api.InputMethod
 import de.tiktak.cookbook.data.settings.Settings
@@ -28,6 +29,7 @@ class CookingViewModelTest {
 
     private val repository = mockk<RecipeRepository> {
         coEvery { recipe(TestData.RECIPE_ID) } returns TestData.recipe
+        coEvery { availability(TestData.RECIPE_ID, any()) } returns null
     }
     private val settings = FakeSettingsRepository(Settings(keepScreenOn = false))
 
@@ -252,5 +254,102 @@ class CookingViewModelTest {
         coEvery { repository.recipe(TestData.RECIPE_ID, any()) } answers {
             TestData.scaledRecipe(secondArg<Int?>() ?: TestData.ORIGINAL_SERVINGS)
         }
+    }
+
+    @Test
+    fun `without a pantry no stock is shown`() {
+        val state = viewModel().state.value
+
+        assertFalse(state.pantryEnabled)
+        assertTrue(state.stock.isEmpty())
+    }
+
+    @Test
+    fun `loads the stock per ingredient position for the shown servings`() {
+        coEvery { repository.availability(TestData.RECIPE_ID, null) } returns listOf(TestData.onionStock)
+
+        val state = viewModel().state.value
+
+        assertTrue(state.pantryEnabled)
+        assertEquals(TestData.onionStock, state.stock[0])
+    }
+
+    @Test
+    fun `a failing pantry keeps the recipe usable`() {
+        coEvery { repository.availability(TestData.RECIPE_ID, any()) } throws IOException("grocy down")
+
+        val state = viewModel().state.value
+
+        assertFalse(state.loadFailed)
+        assertEquals(TestData.recipe, state.recipe)
+        assertFalse(state.pantryEnabled)
+    }
+
+    @Test
+    fun `cooking books the stock, reports it and reloads the stock`() {
+        coEvery { repository.availability(TestData.RECIPE_ID, null) } returns listOf(TestData.onionStock)
+        val result = TestData.cookingResult()
+        coEvery { repository.cook(TestData.RECIPE_ID, null, force = false) } returns CookOutcome.Booked(result)
+        val viewModel = viewModel()
+
+        viewModel.cook()
+
+        val state = viewModel.state.value
+        assertEquals(PantryMessage.Booked(result), state.pantryMessage)
+        assertFalse(state.cooking)
+        coVerify(exactly = 2) { repository.availability(TestData.RECIPE_ID, null) }
+
+        viewModel.dismissPantryMessage()
+        assertNull(viewModel.state.value.pantryMessage)
+    }
+
+    @Test
+    fun `a recent booking asks for confirmation and force books again`() {
+        coEvery { repository.cook(TestData.RECIPE_ID, null, force = false) } returns CookOutcome.RecentlyCooked
+        coEvery { repository.cook(TestData.RECIPE_ID, null, force = true) } returns
+            CookOutcome.Booked(TestData.cookingResult())
+        val viewModel = viewModel()
+
+        viewModel.cook()
+        assertEquals(PantryMessage.RecentlyCooked, viewModel.state.value.pantryMessage)
+
+        viewModel.cook(force = true)
+        assertTrue(viewModel.state.value.pantryMessage is PantryMessage.Booked)
+    }
+
+    @Test
+    fun `cooking uses the chosen servings`() {
+        givenScalableRecipe()
+        coEvery { repository.cook(TestData.RECIPE_ID, 3, force = false) } returns
+            CookOutcome.Booked(TestData.cookingResult())
+        val viewModel = viewModel()
+        viewModel.increaseServings()
+        scheduler.advanceUntilIdle()
+
+        viewModel.cook()
+
+        coVerify { repository.cook(TestData.RECIPE_ID, 3, force = false) }
+    }
+
+    @Test
+    fun `a failed booking is reported`() {
+        coEvery { repository.cook(TestData.RECIPE_ID, any(), any()) } throws IOException("offline")
+        val viewModel = viewModel()
+
+        viewModel.cook()
+
+        assertEquals(PantryMessage.Failed, viewModel.state.value.pantryMessage)
+        assertFalse(viewModel.state.value.cooking)
+    }
+
+    @Test
+    fun `undo reverts the booking`() {
+        coEvery { repository.undoCooking(TestData.COOKING_LOG_ID) } returns Unit
+        val viewModel = viewModel()
+
+        viewModel.undoCooking(TestData.COOKING_LOG_ID)
+
+        assertEquals(PantryMessage.Undone, viewModel.state.value.pantryMessage)
+        coVerify { repository.undoCooking(TestData.COOKING_LOG_ID) }
     }
 }

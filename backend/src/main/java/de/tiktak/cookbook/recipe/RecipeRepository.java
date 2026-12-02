@@ -25,4 +25,8 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
 
     @Query("select r from Recipe r where r.baseRecipe = :base order by r.title")
     List<Recipe> findVariantsOf(@Param("base") Recipe base);
+
+    /** The ingredient name of every ingredient row (one entry per row, so names repeat). */
+    @Query("select i.name from Ingredient i")
+    List<String> findAllIngredientNames();
 }

@@ -2,7 +2,10 @@ package de.tiktak.cookbook.ui.cooking
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.tiktak.cookbook.data.CookOutcome
 import de.tiktak.cookbook.data.RecipeRepository
+import de.tiktak.cookbook.data.api.CookingResultDto
+import de.tiktak.cookbook.data.api.IngredientStockDto
 import de.tiktak.cookbook.data.api.InputMethod
 import de.tiktak.cookbook.data.api.RecipeDto
 import de.tiktak.cookbook.data.api.StepDto
@@ -19,6 +22,18 @@ import kotlinx.coroutines.launch
 /** A note that could not be saved yet and can be retried. */
 data class PendingNote(val stepId: Long, val text: String, val inputMethod: InputMethod)
 
+/** Outcome of a pantry action, shown once as a snackbar. */
+sealed interface PantryMessage {
+    data class Booked(val result: CookingResultDto) : PantryMessage
+
+    /** The recipe was booked a short while ago; booking again needs confirmation. */
+    data object RecentlyCooked : PantryMessage
+
+    data object Undone : PantryMessage
+
+    data object Failed : PantryMessage
+}
+
 data class CookingUiState(
     val loading: Boolean = true,
     val loadFailed: Boolean = false,
@@ -33,8 +48,15 @@ data class CookingUiState(
     /** Servings shown in the selector; `null` while loading or when the recipe cannot be scaled. */
     val servings: Int? = null,
     val servingsChangeFailed: Boolean = false,
+    /** Whether the server keeps a pantry (Grocy); enables stock display and the "cooked" button. */
+    val pantryEnabled: Boolean = false,
+    /** Stock per ingredient position for the shown servings; empty while unknown. */
+    val stock: Map<Int, IngredientStockDto> = emptyMap(),
+    val cooking: Boolean = false,
+    val pantryMessage: PantryMessage? = null,
 ) {
     val stepCount: Int get() = recipe?.steps?.size ?: 0
+    val isLastStep: Boolean get() = stepCount > 0 && currentPage == lastPage
     val pageCount: Int get() = stepCount + LEADING_PAGES
     val lastPage: Int get() = pageCount - 1
     val canGoBack: Boolean get() = currentPage > INGREDIENTS_PAGE
@@ -108,6 +130,33 @@ class CookingViewModel(
 
     fun discardFailedNote() = mutableState.update { it.copy(failedNote = null) }
 
+    /** Books the recipe as cooked for the chosen servings; [force] books again after a recent booking. */
+    fun cook(force: Boolean = false) {
+        if (state.value.cooking) return
+        val servings = state.value.servings
+        mutableState.update { it.copy(cooking = true, pantryMessage = null) }
+        viewModelScope.launch {
+            val outcome = resultOf { recipes.cook(recipeId, servings, force) }.getOrNull()
+            val message = when (outcome) {
+                is CookOutcome.Booked -> PantryMessage.Booked(outcome.result)
+                CookOutcome.RecentlyCooked -> PantryMessage.RecentlyCooked
+                null -> PantryMessage.Failed
+            }
+            mutableState.update { it.copy(cooking = false, pantryMessage = message) }
+            if (outcome is CookOutcome.Booked) loadStock(servings)
+        }
+    }
+
+    fun undoCooking(logId: Long) {
+        viewModelScope.launch {
+            val undone = resultOf { recipes.undoCooking(logId) }.isSuccess
+            mutableState.update { it.copy(pantryMessage = if (undone) PantryMessage.Undone else PantryMessage.Failed) }
+            if (undone) loadStock(state.value.servings)
+        }
+    }
+
+    fun dismissPantryMessage() = mutableState.update { it.copy(pantryMessage = null) }
+
     /** Updates the selector at once; the recipe is reloaded after a short pause so rapid taps cause one request. */
     private fun changeServings(by: Int) {
         val current = state.value.servings ?: return
@@ -124,6 +173,16 @@ class CookingViewModel(
             mutableState.update { it.copy(loading = true, loadFailed = false) }
             val recipe = resultOf { recipes.recipe(recipeId, servings) }.getOrNull()
             mutableState.update { current -> if (recipe == null) current.withLoadFailure() else current.withLoaded(recipe) }
+            if (recipe != null) loadStock(servings)
+        }
+    }
+
+    /** The pantry is optional: without it, or when it fails, the recipe is simply shown without stock. */
+    private suspend fun loadStock(servings: Int?) {
+        resultOf { recipes.availability(recipeId, servings) }.onSuccess { stock ->
+            mutableState.update {
+                it.copy(pantryEnabled = stock != null, stock = stock.orEmpty().associateBy(IngredientStockDto::position))
+            }
         }
     }
 

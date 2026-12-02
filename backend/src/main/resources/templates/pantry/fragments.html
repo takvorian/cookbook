@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<body>
+
+<!--/* Stock of a recipe's ingredients with the "cooked" button; loaded into #pantry of the recipe page. */-->
+<div th:fragment="panel">
+    <h2 th:text="#{pantry.title}">Pantry</h2>
+    <ul class="pantry-stock">
+        <li th:each="s : ${stock}" th:unless="${s.status().name() == 'UNTRACKED'}"
+            th:classappend="|stock-${s.status().name()}|">
+            <span class="stock-dot" aria-hidden="true"></span>
+            <span th:text="${s.name()}">Zwiebeln</span>
+            <span class="muted" th:switch="${s.status().name()}">
+                <span th:case="'ENOUGH'" th:text="#{pantry.status.ENOUGH(${@format.quantity(s.inStock())}, ${s.unit()})}">500 g in stock</span>
+                <span th:case="'LOW'" th:text="#{pantry.status.LOW(${@format.quantity(s.inStock())}, ${s.unit()}, ${@format.quantity(s.needed())})}">only 100 g</span>
+                <span th:case="'MISSING'" th:text="#{pantry.status.MISSING}">not in stock</span>
+                <span th:case="'UNMAPPED'" th:text="#{pantry.status.UNMAPPED}">not linked</span>
+                <span th:case="'UNCONVERTIBLE'" th:text="#{pantry.status.UNCONVERTIBLE}">unit unknown</span>
+            </span>
+        </li>
+    </ul>
+    <p class="muted" th:unless="${stock.?[status().name() == 'UNMAPPED'].isEmpty()}">
+        <a th:href="@{/pantry}" th:text="#{pantry.linkIngredients}">Link ingredients</a>
+    </p>
+    <div th:replace="~{pantry/fragments :: cookForm(force=false)}"></div>
+    <div id="pantry-result" aria-live="polite"></div>
+</div>
+
+<form th:fragment="cookForm(force)" class="inline" method="post"
+      th:action="@{/recipes/{id}/cooked(id=${recipeId})}" th:hx-post="@{/recipes/{id}/cooked(id=${recipeId})}"
+      hx-target="#pantry-result" hx-swap="innerHTML">
+    <input type="hidden" name="servings" th:value="${servings}" th:if="${servings != null}">
+    <input type="hidden" name="force" value="true" th:if="${force}">
+    <button type="submit" th:class="${force} ? 'secondary'"
+            th:text="${force} ? #{pantry.cookAnyway} : #{pantry.cook}">Cooked – book stock</button>
+</form>
+
+<div th:fragment="cookResult" class="pantry-result">
+    <p th:if="${#lists.isEmpty(result.consumed())}" th:text="#{pantry.nothingConsumed}">Nothing booked.</p>
+    <th:block th:unless="${#lists.isEmpty(result.consumed())}">
+        <strong th:text="#{pantry.consumed}">Booked</strong>
+        <ul th:replace="~{pantry/fragments :: bookings(${result.consumed()})}"></ul>
+    </th:block>
+    <th:block th:unless="${#lists.isEmpty(result.shortages())}">
+        <strong th:text="#{pantry.shortages}">Was missing</strong>
+        <ul th:replace="~{pantry/fragments :: bookings(${result.shortages()})}"></ul>
+    </th:block>
+    <p class="muted" th:unless="${#lists.isEmpty(result.unmapped())}"
+       th:text="#{pantry.notLinked(${#strings.listJoin(result.unmapped(), ', ')})}">Not linked: …</p>
+    <p class="muted" th:unless="${#lists.isEmpty(result.unconvertible())}"
+       th:text="#{pantry.unconvertible(${#strings.listJoin(result.unconvertible(), ', ')})}">Unit unknown: …</p>
+    <form method="post" th:if="${result.logId() != null}"
+          th:action="@{/pantry/cooking/{id}/undo(id=${result.logId()})}"
+          th:hx-post="@{/pantry/cooking/{id}/undo(id=${result.logId()})}" hx-target="#pantry-result">
+        <button type="submit" class="secondary" th:text="#{pantry.undo}">Undo</button>
+    </form>
+</div>
+
+<div th:fragment="confirmCook" class="pantry-result">
+    <p class="alert" th:text="${#messages.msgWithParams(messageKey, messageArguments)}">Already cooked.</p>
+    <div th:replace="~{pantry/fragments :: cookForm(force=true)}"></div>
+</div>
+
+<p th:fragment="undone" class="pantry-result" th:text="#{pantry.undone}">Booking undone.</p>
+
+<div th:fragment="shoppingResult" class="pantry-result">
+    <p th:if="${#lists.isEmpty(result.added())}" th:text="#{pantry.shoppingList.nothing}">Everything is there.</p>
+    <th:block th:unless="${#lists.isEmpty(result.added())}">
+        <strong th:text="#{pantry.shoppingList.added}">Added to the shopping list</strong>
+        <ul th:replace="~{pantry/fragments :: bookings(${result.added()})}"></ul>
+    </th:block>
+    <p class="muted" th:unless="${#lists.isEmpty(result.unmapped())}"
+       th:text="#{pantry.shoppingList.notLinked(${#strings.listJoin(result.unmapped(), ', ')})}">Not linked: …</p>
+    <p class="muted" th:unless="${#lists.isEmpty(result.unconvertible())}"
+       th:text="#{pantry.unconvertible(${#strings.listJoin(result.unconvertible(), ', ')})}">Unit unknown: …</p>
+</div>
+
+<ul th:fragment="bookings(bookings)" class="bookings">
+    <li th:each="b : ${bookings}" th:text="|${@format.quantity(b.amount())} ${b.unit()} ${b.productName()}|">200 g Möhren</li>
+</ul>
+
+<p th:fragment="failed" class="alert" role="alert"
+   th:text="${#messages.msgWithParams(messageKey, messageArguments)}">Grocy cannot be reached.</p>
+
+</body>
+</html>

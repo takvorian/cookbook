@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -17,8 +18,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.NavigateBefore
 import androidx.compose.material.icons.automirrored.filled.NavigateNext
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material3.BottomAppBar
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -49,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.tiktak.cookbook.R
+import de.tiktak.cookbook.data.api.CookingResultDto
 import de.tiktak.cookbook.data.api.RecipeDto
 import de.tiktak.cookbook.ui.common.ErrorWithRetry
 import de.tiktak.cookbook.ui.common.LoadingIndicator
@@ -62,6 +66,9 @@ object CookingTestTags {
     const val SERVINGS_INCREASE = "cooking_servings_increase"
     const val SERVINGS_VALUE = "cooking_servings_value"
     const val SERVINGS_HINT = "cooking_servings_hint"
+    const val COOKED = "cooking_cooked"
+
+    fun stock(position: Int) = "cooking_stock_$position"
 }
 
 /** Callbacks of the cooking screen, bundled to keep signatures short. */
@@ -80,6 +87,9 @@ data class CookingActions(
     val onDecreaseServings: () -> Unit = {},
     val onIncreaseServings: () -> Unit = {},
     val onDismissServingsError: () -> Unit = {},
+    val onCook: (force: Boolean) -> Unit = {},
+    val onUndoCooking: (logId: Long) -> Unit = {},
+    val onDismissPantryMessage: () -> Unit = {},
 )
 
 @Composable
@@ -103,6 +113,9 @@ fun CookingScreen(viewModel: CookingViewModel, onNavigateUp: () -> Unit) {
             onDecreaseServings = viewModel::decreaseServings,
             onIncreaseServings = viewModel::increaseServings,
             onDismissServingsError = viewModel::dismissServingsError,
+            onCook = viewModel::cook,
+            onUndoCooking = viewModel::undoCooking,
+            onDismissPantryMessage = viewModel::dismissPantryMessage,
         ),
     )
 }
@@ -123,6 +136,7 @@ fun CookingContent(state: CookingUiState, actions: CookingActions) {
     val snackbarHostState = remember { SnackbarHostState() }
     NoteFailureSnackbar(state.failedNote, snackbarHostState, actions)
     ServingsFailureSnackbar(state.servingsChangeFailed, snackbarHostState, actions.onDismissServingsError)
+    PantrySnackbar(state.pantryMessage, snackbarHostState, actions)
     Scaffold(
         topBar = { CookingTopBar(state, actions) },
         bottomBar = { if (state.recipe != null) StepNavigationBar(state, actions) },
@@ -181,9 +195,11 @@ private fun RecipePager(recipe: RecipeDto, state: CookingUiState, actions: Cooki
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
             val step = state.stepAt(page)
             if (step == null) {
-                IngredientsPage(recipe) { ServingsSelector(recipe, state, actions) }
+                IngredientsPage(recipe, state.stock) { ServingsSelector(recipe, state, actions) }
             } else {
-                StepPage(recipe, step)
+                StepPage(recipe, step) {
+                    if (state.pantryEnabled && page == state.lastPage) CookedButton(state.cooking, actions)
+                }
             }
         }
     }
@@ -256,4 +272,71 @@ private fun ServingsFailureSnackbar(failed: Boolean, hostState: SnackbarHostStat
         hostState.showSnackbar(message)
         onShown()
     }
+}
+
+@Composable
+private fun CookedButton(cooking: Boolean, actions: CookingActions) {
+    Spacer(Modifier.height(24.dp))
+    Button(
+        onClick = { actions.onCook(false) },
+        enabled = !cooking,
+        modifier = Modifier.fillMaxWidth().testTag(CookingTestTags.COOKED),
+    ) {
+        Icon(Icons.Filled.Check, contentDescription = null)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.action_cooked))
+    }
+    Text(
+        stringResource(R.string.cooked_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp),
+    )
+}
+
+/** Shows the outcome of a pantry action once; "undo" and "book again" are offered as snackbar actions. */
+@Composable
+private fun PantrySnackbar(message: PantryMessage?, hostState: SnackbarHostState, actions: CookingActions) {
+    val text = message?.let { pantryText(it) }
+    val undo = stringResource(R.string.action_undo)
+    val bookAgain = stringResource(R.string.action_book_again)
+    LaunchedEffect(message) {
+        if (message == null || text == null) return@LaunchedEffect
+        val actionLabel = when (message) {
+            is PantryMessage.Booked -> undo.takeIf { message.result.logId != null }
+            PantryMessage.RecentlyCooked -> bookAgain
+            else -> null
+        }
+        val result = hostState.showSnackbar(
+            text,
+            actionLabel = actionLabel,
+            withDismissAction = actionLabel != null,
+            duration = if (actionLabel != null) SnackbarDuration.Long else SnackbarDuration.Short,
+        )
+        // Dismiss first: the action may set a new message right away, which must not be cleared.
+        actions.onDismissPantryMessage()
+        if (result == SnackbarResult.ActionPerformed) {
+            when (message) {
+                is PantryMessage.Booked -> message.result.logId?.let(actions.onUndoCooking)
+                PantryMessage.RecentlyCooked -> actions.onCook(true)
+                else -> Unit
+            }
+        }
+    }
+}
+
+@Composable
+private fun pantryText(message: PantryMessage): String = when (message) {
+    is PantryMessage.Booked -> bookedText(message.result)
+    PantryMessage.RecentlyCooked -> stringResource(R.string.cooked_recently)
+    PantryMessage.Undone -> stringResource(R.string.cooked_undone)
+    PantryMessage.Failed -> stringResource(R.string.cooked_failed)
+}
+
+@Composable
+private fun bookedText(result: CookingResultDto): String {
+    val consumed = result.consumed.size
+    val text = pluralStringResource(R.plurals.cooked_consumed, consumed, consumed)
+    if (result.shortages.isEmpty()) return text
+    return text + " " + stringResource(R.string.cooked_shortages, result.shortages.joinToString { it.productName })
 }

@@ -203,3 +203,15 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
 
 .servings { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
 .servings button { min-width: 2.5em; padding: 4px 10px; }
+
+/* Pantry (Grocy) */
+.pantry-stock { list-style: none; padding: 0; margin: 0 0 12px; }
+.pantry-stock li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 4px 0; }
+.stock-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); flex: none; }
+.stock-ENOUGH .stock-dot { background: var(--added); }
+.stock-LOW .stock-dot { background: var(--changed); }
+.stock-MISSING .stock-dot { background: var(--removed); }
+.pantry-result { margin-top: 12px; }
+.pantry-result ul.bookings { margin: 4px 0 8px; }
+form.inline { display: inline-flex; gap: 8px; align-items: center; margin: 0; }
+table.mappings select { max-width: 100%; }

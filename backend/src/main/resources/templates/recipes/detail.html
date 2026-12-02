@@ -67,6 +67,12 @@
         </ul>
     </section>
 
+    <section class="card" id="pantry" th:if="${@pantryService.enabled()}"
+             th:hx-get="@{/recipes/{id}/pantry(id=${recipe.id},servings=${scale.servings()})}" hx-trigger="load">
+        <h2 th:text="#{pantry.title}">Pantry</h2>
+        <p class="muted" th:text="#{pantry.loading}">Loading the stock …</p>
+    </section>
+
     <h2 th:text="#{recipe.steps}">Steps</h2>
     <p class="muted" th:if="${#lists.isEmpty(recipe.steps)}" th:text="#{recipe.noSteps}">None.</p>
     <ol class="steps">

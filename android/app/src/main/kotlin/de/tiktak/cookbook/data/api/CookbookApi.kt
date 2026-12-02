@@ -31,6 +31,20 @@ interface CookbookApi {
         @Body note: NoteRequestDto,
     ): NoteDto
 
+    /** Stock per ingredient from Grocy; HTTP 404 while the server has no pantry set up. */
+    @GET("api/v1/recipes/{id}/availability")
+    suspend fun availability(
+        @Path("id") recipeId: Long,
+        @Query("servings") servings: Int? = null,
+    ): Response<List<IngredientStockDto>>
+
+    /** Books the recipe as cooked; HTTP 409 if it was booked a short while ago and [CookedRequestDto.force] is not set. */
+    @POST("api/v1/recipes/{id}/cooked")
+    suspend fun cooked(@Path("id") recipeId: Long, @Body request: CookedRequestDto): Response<CookingResultDto>
+
+    @POST("api/v1/cooking-log/{id}/undo")
+    suspend fun undoCooking(@Path("id") logId: Long): Response<Unit>
+
     companion object {
         const val STANDARD_KIND = "STANDARD"
     }

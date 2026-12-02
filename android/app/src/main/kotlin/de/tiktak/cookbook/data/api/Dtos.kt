@@ -140,3 +140,40 @@ data class MealPlanEntryDto(
     val kcal: Int? = null,
     val stepCount: Int = 0,
 )
+
+/** How well the pantry (Grocy) covers one ingredient. */
+@Serializable
+enum class StockStatus {
+    ENOUGH, LOW, MISSING, UNTRACKED, UNMAPPED, UNCONVERTIBLE;
+
+    /** Whether the pantry knows the stock, so the app can show it. */
+    val isKnown: Boolean get() = this == ENOUGH || this == LOW || this == MISSING
+}
+
+@Serializable
+data class IngredientStockDto(
+    val position: Int,
+    val name: String,
+    val status: StockStatus,
+    val productName: String? = null,
+    val needed: Double? = null,
+    val inStock: Double? = null,
+    val unit: String? = null,
+)
+
+/** An amount of a Grocy product in its stock unit. */
+@Serializable
+data class BookingDto(val productName: String, val amount: Double, val unit: String = "")
+
+@Serializable
+data class CookingResultDto(
+    /** Id to undo the booking with; `null` when nothing was taken from the stock. */
+    val logId: Long? = null,
+    val consumed: List<BookingDto> = emptyList(),
+    val shortages: List<BookingDto> = emptyList(),
+    val unmapped: List<String> = emptyList(),
+    val unconvertible: List<String> = emptyList(),
+)
+
+@Serializable
+data class CookedRequestDto(val servings: Int? = null, val force: Boolean = false)

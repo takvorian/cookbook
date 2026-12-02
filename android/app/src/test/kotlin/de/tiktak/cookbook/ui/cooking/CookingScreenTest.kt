@@ -11,8 +11,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import de.tiktak.cookbook.data.api.BookingDto
+import de.tiktak.cookbook.data.api.StockStatus
 import de.tiktak.cookbook.testing.RegisterComposeHostActivityRule
 import de.tiktak.cookbook.testing.TestData
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.rules.RuleChain
 import org.junit.Test
@@ -31,6 +36,9 @@ class CookingScreenTest {
 
     private var state by mutableStateOf(CookingUiState(loading = false, recipe = TestData.recipe))
 
+    private val cookCalls = mutableListOf<Boolean>()
+    private val undoCalls = mutableListOf<Long>()
+
     private fun showScreen() {
         compose.setContent {
             CookingContent(
@@ -40,6 +48,9 @@ class CookingScreenTest {
                     onPrevious = { state = state.copy(currentPage = state.currentPage - 1) },
                     onIncreaseServings = { state = state.copy(servings = state.servings!! + 1) },
                     onDecreaseServings = { state = state.copy(servings = state.servings!! - 1) },
+                    onCook = { force -> cookCalls += force },
+                    onUndoCooking = { undoCalls += it },
+                    onDismissPantryMessage = { state = state.copy(pantryMessage = null) },
                 ),
             )
         }
@@ -115,5 +126,62 @@ class CookingScreenTest {
 
         compose.onNodeWithTag(CookingTestTags.SERVINGS_DECREASE).assertIsNotEnabled()
         compose.onNodeWithTag(CookingTestTags.SERVINGS_HINT).assertDoesNotExist()
+    }
+
+    @Test
+    fun `shows the stock of known ingredients only`() {
+        val untracked = TestData.onionStock.copy(position = 1, name = "Knoblauch", status = StockStatus.UNTRACKED)
+        state = state.copy(pantryEnabled = true, stock = mapOf(0 to TestData.onionStock, 1 to untracked))
+        showScreen()
+
+        compose.onNodeWithTag(CookingTestTags.stock(0)).assertExists()
+        compose.onNodeWithText("In stock: 500 g").assertExists()
+        compose.onNodeWithTag(CookingTestTags.stock(1)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the last step offers the cooked button only with a pantry`() {
+        state = state.copy(currentPage = 2)
+        showScreen()
+        compose.onNodeWithTag(CookingTestTags.COOKED).assertDoesNotExist()
+
+        state = state.copy(pantryEnabled = true)
+        compose.waitForIdle()
+        compose.onNodeWithTag(CookingTestTags.COOKED).performScrollTo().performClick()
+
+        assertEquals(listOf(false), cookCalls)
+    }
+
+    @Test
+    fun `the cooked button is not on earlier steps`() {
+        state = state.copy(currentPage = 1, pantryEnabled = true)
+        showScreen()
+
+        compose.onNodeWithTag(CookingTestTags.COOKED).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a booking can be undone from the snackbar`() {
+        showScreen()
+        val shortage = BookingDto("Möhren", 70.0, "g")
+        state = state.copy(pantryMessage = PantryMessage.Booked(TestData.cookingResult(listOf(shortage))))
+
+        compose.onNodeWithText("2 ingredients taken from the pantry. Not enough in stock: Möhren.").assertExists()
+        compose.onNodeWithText("Undo").performClick()
+        compose.waitForIdle()
+
+        assertEquals(listOf(TestData.COOKING_LOG_ID), undoCalls)
+        assertNull(state.pantryMessage)
+    }
+
+    @Test
+    fun `a recent booking can be booked again from the snackbar`() {
+        showScreen()
+        state = state.copy(pantryMessage = PantryMessage.RecentlyCooked)
+
+        compose.onNodeWithText("Book again").performClick()
+        compose.waitForIdle()
+
+        assertEquals(listOf(true), cookCalls)
     }
 }

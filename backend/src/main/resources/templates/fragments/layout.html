@@ -13,6 +13,7 @@
     <nav>
         <a th:href="@{/recipes}" th:classappend="${active == 'recipes'} ? active" th:text="#{nav.recipes}">Recipes</a>
         <a th:href="@{/meal-plans}" th:classappend="${active == 'mealPlans'} ? active" th:text="#{nav.mealPlans}">Meal plans</a>
+        <a th:href="@{/pantry}" th:if="${@pantryService.enabled()}" th:classappend="${active == 'pantry'} ? active" th:text="#{nav.pantry}">Pantry</a>
         <a th:href="@{/import}" th:classappend="${active == 'import'} ? active" th:text="#{nav.import}">Import</a>
         <a th:href="@{/categories}" th:classappend="${active == 'categories'} ? active" th:text="#{nav.categories}">Categories</a>
         <a th:href="@{/android}" th:classappend="${active == 'android'} ? active" th:text="#{nav.android}">Android app</a>

@@ -40,6 +40,12 @@ public class RecipeService {
         return recipes.search(kind, categoryId, searchText);
     }
 
+    /** Names of all ingredient rows of all recipes; a name repeats once per recipe line that uses it. */
+    @Transactional(readOnly = true)
+    public List<String> allIngredientNames() {
+        return recipes.findAllIngredientNames();
+    }
+
     @Transactional(readOnly = true)
     public Recipe get(long id) {
         return recipes.findById(id).orElseThrow(() -> new NotFoundException("error.recipe.notFound", id));
