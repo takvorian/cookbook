@@ -40,6 +40,7 @@ services:
       GROCY_API_KEY: ${GROCY_API_KEY:-}
 
   # Nightly dump at 03:00 into the volume cookbook-backup; dumps older than 14 days are removed.
+  # The log shows "Dump ok: <file>" or "DUMP FAILED"; a failed dump leaves no file behind.
   cookbook-backup:
     image: mariadb:11.8
     container_name: cookbook-backup
@@ -48,16 +49,27 @@ services:
       cookbook-db:
         condition: service_healthy
     environment:
-      MARIADB_PWD: ${COOKBOOK_DB_ROOT_PASSWORD}
+      # The MariaDB client tools read MYSQL_PWD (not MARIADB_PWD). Without a password the
+      # client also rejects the server's self-signed TLS certificate.
+      MYSQL_PWD: ${COOKBOOK_DB_ROOT_PASSWORD}
       TZ: Europe/Berlin
     volumes:
       - cookbook-backup:/backup
+    # The image declares /var/lib/mysql as VOLUME; this container runs no server, so keep it off disk.
+    tmpfs:
+      - /var/lib/mysql
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
         while true; do
           sleep $$(( $$(date -d 'tomorrow 03:00' +%s) - $$(date +%s) ))
-          mariadb-dump -h cookbook-db -u root --single-transaction cookbook | gzip > /backup/cookbook-$$(date +%F).sql.gz
+          f=/backup/cookbook-$$(date +%F).sql.gz
+          if mariadb-dump -h cookbook-db -u root --single-transaction cookbook > /tmp/dump.sql; then
+            gzip -c /tmp/dump.sql > "$$f" && echo "$$(date) Dump ok: $$f"
+          else
+            echo "$$(date) DUMP FAILED" >&2
+          fi
+          rm -f /tmp/dump.sql
           find /backup -name 'cookbook-*.sql.gz' -mtime +14 -delete
         done
 
