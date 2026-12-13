@@ -24,6 +24,7 @@
     .\grocy.ps1 -Purchase einkauf.json
     .\grocy.ps1 -Inventory inventur.json
     .\grocy.ps1 -Stock
+    .\grocy.ps1 -Expiring -Days 60
     .\grocy.ps1 -Products
     .\grocy.ps1 -ShoppingList
 #>
@@ -43,6 +44,15 @@ param(
     [Parameter(ParameterSetName = 'Stock')]
     [Alias('Bestand')]
     [switch] $Stock,
+
+    # Lists every batch that is past its date or will be within -Days, oldest first.
+    [Parameter(Mandatory, ParameterSetName = 'Expiring')]
+    [Alias('Ablaufend')]
+    [switch] $Expiring,
+
+    [Parameter(ParameterSetName = 'Expiring')]
+    [ValidateRange(0, 3650)]
+    [int] $Days = 60,
 
     [Parameter(Mandatory, ParameterSetName = 'Products')]
     [switch] $Products,
@@ -251,6 +261,32 @@ function Show-Stock {
     }
 }
 
+# Unlike Show-Stock, which has one line and the earliest date per product, this shows the single batches.
+function Show-Expiring([int] $WithinDays) {
+    $products = Get-Objects 'products'
+    $units = Get-Objects 'quantity_units'
+    $locations = Get-Objects 'locations'
+    $today = (Get-Date).ToString('yyyy-MM-dd')
+    $limit = (Get-Date).AddDays($WithinDays).ToString('yyyy-MM-dd')
+    # ISO dates sort and compare as text.
+    $batches = @((Get-Objects 'stock') | Where-Object { $_.best_before_date -and $_.best_before_date -le $limit })
+    if ($batches.Count -eq 0) {
+        Write-Output "Nothing expires within $WithinDays days."
+        return
+    }
+    foreach ($batch in ($batches | Sort-Object best_before_date)) {
+        $product = $products | Where-Object { $_.id -eq $batch.product_id } | Select-Object -First 1
+        $location = $locations | Where-Object { $_.id -eq $batch.location_id } | Select-Object -First 1
+        $marks = @()
+        if ($batch.best_before_date -lt $today) { $marks += 'OVERDUE' }
+        # Grocy due type 2 is a use-by date (food safety), 1 a best-before date (quality).
+        if ($product.due_type -eq 2) { $marks += 'USE-BY' }
+        if ($batch.open -eq 1) { $marks += 'open' }
+        Write-Output ("{0}  {1,8} {2,-8} {3}  [{4}]  {5}" -f $batch.best_before_date, $batch.amount,
+            (Get-StockUnitName $product $units $batch.amount), $product.name, $location.name, ($marks -join ', ')).TrimEnd()
+    }
+}
+
 function Show-Products {
     $units = Get-Objects 'quantity_units'
     (Get-Objects 'products') | Sort-Object name | ForEach-Object {
@@ -278,6 +314,7 @@ switch ($PSCmdlet.ParameterSetName) {
     'Setup' { Invoke-Setup $Setup }
     'Purchase' { Invoke-Booking $Purchase 'purchase' }
     'Inventory' { Invoke-Booking $Inventory 'inventory' }
+    'Expiring' { Show-Expiring $Days }
     'Products' { Show-Products }
     'ShoppingList' { Show-ShoppingList }
     default { Show-Stock }

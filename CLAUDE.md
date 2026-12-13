@@ -47,7 +47,7 @@ Skript: `powershell -File D:\claude\kochbuch\scripts\grocy.ps1` (Hilfe im Kopf d
   vom Bon übernehmen (z. B. 500 g Nudeln). Nicht geführte Posten weglassen und kurz nennen.
   Unbekannte Hauptzutat: nach Rückfrage über `-Setup` anlegen (Einheit, Lagerort, Umrechnung Stück → g).
 - **Inventur** („im Kühlschrank sind noch 3 Möhren“): `-Inventory <datei>` setzt den Ist-Bestand.
-- **Bestand/Einkaufsliste** anzeigen: `-Stock`, `-ShoppingList`.
+- **Bestand/Einkaufsliste** anzeigen: `-Stock`, `-ShoppingList`; ablaufende Chargen einzeln: `-Expiring -Days 60`.
 - Neue Produkte: Lager-Einheit `g` (bzw. `ml`, `Stück` für Eier/Dosen, `Zehe` für Knoblauch) und Umrechnung für die
   Einheiten der Rezepte (z. B. Zwiebel 1 Stück = 80 g, Möhre 1 Stück = 70 g, Dose Tomaten 1 Dose = 400 g). Produktname
   wie in den Rezepten (Plural, z. B. „Zwiebeln“), dann ordnet das Kochbuch gleichnamige Zutaten selbst zu; andere
